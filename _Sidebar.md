@@ -1,4 +1,5 @@
-Reports  
+**Reports**  
+
 [[Analysis Summary]]  
 [[Lock Summary]]  
 [[Top Query Plan Analysis]]  
