@@ -29,5 +29,5 @@ Unzip to a local disk on a SQL 2005, 2008 or 2008 R2 machine and run SartSQLDiag
 
 - In general, you don't need to customize it at all. You just run it on the machine that has sql server running. it will discover all instances on that machine or cluster and start collecting data.
 - If you want to capture for a specific machine or instance, edit <Machine name="."> and <Instance name="*"> in the corresponding xml. Each batch file has a /I parameter that indicates which XML the batch file uses. for example:
- > + If you have a cluster Virtual Server SQLVIR and instance name instance1, you will put <Machine name="SQLVIR"> and <Instance name="instance1">
- > + If you have a cluster default instance on virtual server SQLVIR, then you would use <Machine name="SQLVIR"> and <Instance name="MSSQLSERVER>
+ > * If you have a cluster Virtual Server SQLVIR and instance name instance1, you will put &lt;Machine name="SQLVIR"> and &lt;Instance name="instance1">    
+ > * If you have a cluster default instance on virtual server SQLVIR, then you would use &lt;Machine name="SQLVIR"> and &lt;Instance name="MSSQLSERVER>    
