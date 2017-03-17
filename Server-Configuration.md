@@ -1,5 +1,3 @@
-# Server Configuration
-
 This reports shows common server properties: 
   + general server information
   + sp_configure

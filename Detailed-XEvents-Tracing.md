@@ -1,8 +1,8 @@
-# Impact of Detailed XEvents Tracing
+## Impact of Detailed XEvents Tracing
 
 Extended Events (XEvents) can be used to troubleshoot various issues.  If your server is very active with many users, you should carefully evaluate the impact of tracing.  Many events are produced at statement level.  In other words, for each statement, the events will be produced.  If your code generates lots of small statements (e.g. cursors, scalar UDF), these events can generate significant overhead on large systems with many users.
 
-Here are a few example events
+**Here are a few example events**  
 
 + query_pre_execution_showplan
 + query_post_execution_showplan
