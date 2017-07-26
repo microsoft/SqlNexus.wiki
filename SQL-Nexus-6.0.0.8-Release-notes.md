@@ -29,3 +29,7 @@ ii.	Download and install enu\x86\reportviewer.msi
 1. provides warning if you have both .xel and .trc files captured (import will fail)
 
 
+# Download
+[Binary SQLNexus.6.0.0.8.zip](https://github.com/Microsoft/SqlNexus/files/1176948/SQLNexus.6.0.0.8.zip)
+
+
