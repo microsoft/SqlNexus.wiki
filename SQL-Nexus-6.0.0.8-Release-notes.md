@@ -4,13 +4,14 @@
 
 
 
-# New requirements to run the tool
+# Requirements to run the tool
 1. .NET framework 4.6.2 (https://www.microsoft.com/en-us/download/details.aspx?id=53344). Windows 10 anniversary update has version already.
-1. One of the following:
+1. One of the following on the machine where you will run the tool:
 a.	SQL Server 2016
 b.	SQL Server 2016 feature components (https://www.microsoft.com/en-us/download/details.aspx?id=52676)
 i.	Download and install enu\x86\sqlsysclrtypes.msi
 ii.	Download and install enu\x86\reportviewer.msi
+1. An instance of SQL Server (2012 or above) to be connected by this tool to process data
 
 
 # Improvements and fixes
