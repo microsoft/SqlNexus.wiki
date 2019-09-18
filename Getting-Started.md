@@ -19,6 +19,26 @@ In order to use SQL Nexus, first you will need data collected. You need to use  
 3. Provide the file directory where you stored the data collected by  [SQLDiag](https://github.com/microsoft/diagmanager). Note: you should provide a directory path, not a file name.
 4. Once the import is finished, you can click on various reports from the left pane of SQL Nexus tool. Start with the &quot;Bottleneck Analysis&quot; report to determine where most query execution time was spent
 
+## Using Command Prompt to Analyze data
+You can use SQLNexus as a command line utility. 
+
+sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X]
+
+/Sserver        Specifies a SQL Server name to connect to.
+/D"database"    Database to connect to
+/E              Log in to SQL using Windows/integrated security
+/Uuser          Specifies a SQL (non-Windows) login name
+/Ppassword      Specifies the password for a SQL (non-Windows) login
+"/Cconnstring"  Specifies the SqlClient ConnectionString to use (can be used instead of /S /E).
+"/Ipath"        Import SQL diagnostic data from this path
+"/Rreport"      Specifies a report file name to run.
+"/Opath"        Specifies an export path for reports executed via /R
+/X              Exit after importing (/I) or exporting (/O) the specified report (/R)
+/Vparam=value   Specify the value of a form parameter
+
+Example:
+sqlnexus.exe /S"mylocalmachine\sql2017" /X /D"sqlnexustest" /I"C:\Pssdiag_collection\output"
+
 ## Tutorials
 
 Look at the training section of  [pssdiag](https://github.com/microsoft/diagmanager/wiki).
