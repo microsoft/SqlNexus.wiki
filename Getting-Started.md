@@ -36,7 +36,8 @@ sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/I
 /X              Exit after importing (/I) or exporting (/O) the specified report (/R)
 /Vparam=value   Specify the value of a form parameter
 
-Example:
+**Example:**
+
 sqlnexus.exe /S"mylocalmachine\sql2017" /X /D"sqlnexustest" /I"C:\Pssdiag_collection\output"
 
 ## Tutorials
