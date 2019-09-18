@@ -19,7 +19,7 @@ In order to use SQL Nexus, first you will need data collected. You need to use  
 3. Provide the file directory where you stored the data collected by  [SQLDiag](https://github.com/microsoft/diagmanager). Note: you should provide a directory path, not a file name.
 4. Once the import is finished, you can click on various reports from the left pane of SQL Nexus tool. Start with the &quot;Bottleneck Analysis&quot; report to determine where most query execution time was spent
 
-## Using Command Prompt to Analyze data
+## Using SQL Nexus from Command Prompt to Analyze data
 You can use SQLNexus as a command line utility. 
 
     sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X]
