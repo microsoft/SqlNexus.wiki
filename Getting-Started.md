@@ -22,9 +22,9 @@ In order to use SQL Nexus, first you will need data collected. You need to use  
 ## Using Command Prompt to Analyze data
 You can use SQLNexus as a command line utility. 
 
-`sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X]`
+`sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X]
 
-`/Sserver        Specifies a SQL Server name to connect to.`
+`/Sserver        Specifies a SQL Server name to connect to.
 `/D"database"    Database to connect to`
 `/E              Log in to SQL using Windows/integrated security`
 `/Uuser          Specifies a SQL (non-Windows) login name`
