@@ -1,7 +1,7 @@
 ## Requirements
 The following must be installed for this version of SQL Nexus to function properly  
 * [CLR Types](https://download.microsoft.com/download/B/1/7/B1783FE9-717B-4F78-A39A-A2E27E3D679D/ENU/x64/SQLSysClrTypes.msi)
-* [Report Viewer](https://www.microsoft.com/en-us/download/details.aspx?id=52676)
+* [Report Viewer](https://download.microsoft.com/download/B/1/7/B1783FE9-717B-4F78-A39A-A2E27E3D679D/ENU/x86/ReportViewer.msi)
 * [RML Utilities](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
 * An instance of SQL Server 2016 or above to import data. It does not need to be on the same machine where you run SQL Nexus
 
