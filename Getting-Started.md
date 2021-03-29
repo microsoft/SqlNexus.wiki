@@ -22,23 +22,24 @@ In order to use SQL Nexus, first you will need data collected. You need to use  
 ## Using SQL Nexus from Command Prompt to Analyze data
 You can use SQLNexus as a command line utility. 
 
-    sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X]
-
-    /Sserver        Specifies a SQL Server name to connect to.
+    sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X] [/Q] [/N]
+    /S"server"      Specifies a SQL Server name to connect to.
     /D"database"    Database to connect to
     /E              Log in to SQL using Windows/integrated security
     /Uuser          Specifies a SQL (non-Windows) login name
     /Ppassword      Specifies the password for a SQL (non-Windows) login
-    "/Cconnstring"  Specifies the SqlClient ConnectionString to use (can be used instead of /S /E).
-    "/Ipath"        Import SQL diagnostic data from this path
-    "/Rreport"      Specifies a report file name to run.
-    "/Opath"        Specifies an export path for reports executed via /R
+    /C"connstring"  Specifies the SqlClient ConnectionString to use (can be used instead of /S /E).
+    /I"path"        Import SQL diagnostic data from this path
+    /R"report"      Specifies a report file name to run.
+    /O"path"        Specifies an export path for reports executed via /R. Also this is where the sqlnexus.000.log would get created
     /X              Exit after importing (/I) or exporting (/O) the specified report (/R)
     /Vparam=value   Specify the value of a form parameter
+    /Q              Quiet Mode - minimize windows in console mode
+    /N              Create a new SQLNexus database before importing (drop existing).
 
 **Example:**
 
-    sqlnexus.exe /S"mylocalmachine\sql2017" /X /D"sqlnexustest" /I"C:\Pssdiag_collection\output"
+    sqlnexus.exe /S"." /E /D"sqlnexus" /I"C:\data_collection\output"
 
 ## Tutorials
 
