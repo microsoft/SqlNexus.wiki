@@ -37,10 +37,15 @@ You can use SQLNexus as a command line utility.
     /Q              Quiet Mode - minimize windows in console mode
     /N              Create a new SQLNexus database before importing (drop existing).
 
-**Example:**
+## Examples:
+
+A. Import the data using local instance and Windows authentication. The default log location is %temp% folder. 
 
     sqlnexus.exe /S"." /E /D"sqlnexus" /I"C:\data_collection\output"
 
+B. Import the data using a SQL Server named instance, drop the existing "sqlnexus" database, and generate the sqlnexus.000.log in a non-default folder c:\temp and minimized window without using interaction.
+
+    sqlnexus.exe /S"sqlmachine\sql2017" /E /D"sqlnexus" /I"C:\data_collection\output" /N /O"c:\temp\" /Q
 ## Tutorials
 
 Look at the training section of  [pssdiag](https://github.com/microsoft/diagmanager/wiki).
