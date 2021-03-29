@@ -20,9 +20,10 @@ In order to use SQL Nexus, first you will need data collected. You need to use  
 4. Once the import is finished, you can click on various reports from the left pane of SQL Nexus tool. Start with the &quot;Bottleneck Analysis&quot; report to determine where most query execution time was spent
 
 ## Using SQL Nexus from Command Prompt to Analyze data
-You can use SQLNexus as a command line utility. 
+You can use SQLNexus as a command line utility. You can get the following help menu via `sqlnexus.exe /?` or `sqlnexus --help`
 
     sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X] [/Q] [/N]
+    
     /S"server"      Specifies a SQL Server name to connect to.
     /D"database"    Database to connect to
     /E              Log in to SQL using Windows/integrated security
