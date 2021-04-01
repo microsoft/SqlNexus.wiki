@@ -5,7 +5,7 @@ The following must be installed for this version of SQL Nexus to function proper
 * [RML Utilities](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
 * An instance of SQL Server 2016 or above to import data. It does not need to be on the same machine where you run SQL Nexus
 
-## Requirements automated installation
+## Automated installation of Prerequisites (Requirements)
 You can use the following **[PoweShell script](https://github.com/microsoft/SqlNexus/blob/master/Setup-Related/SetupSQLNexusPrereq.ps1)** to install all the prerequisites for you automatically:
 
 1. Copy the file (or its contents to a new file named with **.ps1** extension) on the system
