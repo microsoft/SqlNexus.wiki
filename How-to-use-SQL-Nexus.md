@@ -12,12 +12,15 @@
 
 In order to use SQL Nexus, first you will need data collected. You need to use   [pssdiag/sqldiag manager](https://github.com/microsoft/diagmanager) on codeplex to collect data for SQL Nexus to consume
 
-## Analyzing data
+## Importing data and Analyzing 
 
-1. Launch sqlnexus.exe and log on to the non-production SQL Server instance where you installed SQL Nexus.
-2. Click on &quot;Import&quot; in the left pane of the main SQL Nexus window.
-3. Provide the file directory where you stored the data collected by  [SQLDiag](https://github.com/microsoft/diagmanager). Note: you should provide a directory path, not a file name.
-4. Once the import is finished, you can click on various reports from the left pane of SQL Nexus tool. Start with the &quot;Bottleneck Analysis&quot; report to determine where most query execution time was spent
+[[/Images/SQLNexusImport.png]]
+
+1. Launch **sqlnexus.exe** and log on to the non-production SQL Server instance where you installed SQL Nexus.
+1. Click on **Import**; in the left pane of the main SQL Nexus window.
+1. Provide the file directory where you stored the data collected by  [SQLDiag](https://github.com/microsoft/diagmanager). Note: you should provide a directory path, not a file name.
+1. Press Import button
+1. Once the import is finished, you can click on various reports from the left pane of SQL Nexus tool. Start with the &quot;Bottleneck Analysis&quot; report to determine where most query execution time was spent
 
 ## Using SQL Nexus from Command Prompt to Analyze data
 You can use SQLNexus as a command line utility. You can get the following help menu via `sqlnexus.exe /?` or `sqlnexus --help`
