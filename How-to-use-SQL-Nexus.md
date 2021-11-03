@@ -10,7 +10,7 @@
 
 ## Collecting data
 
-In order to use SQL Nexus, first you will need data collected. You need to use   [pssdiag/sqldiag manager](https://github.com/microsoft/diagmanager) on codeplex to collect data for SQL Nexus to consume
+In order to use SQL Nexus, first you will need data collected. You need to use   [PSSDIAG manager](https://github.com/microsoft/diagmanager) or [SQL LogScout](https://github.com/microsoft/sql_logscout) to collect data for SQL Nexus to consume
 
 ## Importing data and Analyzing 
 
