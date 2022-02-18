@@ -28,6 +28,11 @@ This report give you a overview number of locks being held or waited on by each 
 
 ## Top Query Plan Analysis
 [[Top Query Plan Analysis]]
+Pssdiag captures top CPU consuming query plans.  This report analyzes the query plans.   Currently it only produces tables used by these plans.  This is very helpful if you don’t have time windows to update statistics on all the tables.   You can focus on these tables because they were used by the top CPU consuming query plans.
+
+[[/Images/Top_Query_Plan_Analysis.png]]
+
+
 ## Database Configuration
 ## Server Configuration
 ## Spinlock
