@@ -27,12 +27,32 @@ This report give you a overview number of locks being held or waited on by each 
 
 
 ## Top Query Plan Analysis
-[[Top Query Plan Analysis]]
+
 Pssdiag captures top CPU consuming query plans.  This report analyzes the query plans.   Currently it only produces tables used by these plans.  This is very helpful if you don’t have time windows to update statistics on all the tables.   You can focus on these tables because they were used by the top CPU consuming query plans.
 
 [[/Images/Top_Query_Plan_Analysis.png]]
 
 
 ## Database Configuration
+### Report Purpose
+
+This report shows database properties such as auto close, auto stats etc.  It also shows all database files.
+
+### Data Collection
+
+1. The data is collected in file *_MiscPssdiagInfo_Startup.OUT*.  Example file:  MyServer_MyInstance_MiscPssdiagInfo_Startup.OUT
+2. The data is identified as 
+ > + "--sys.databases_ex—--"
+ > + "--database files--"
+
+
+### Technical Details
+
+1. The chart will color code (red) for any databases that have auto update or auto create stats disabled
+2. tbl_DatabaseFiles and tbl_SysDatabases contain data for this report
+
+[[/Images/Database_Configuration.png]]
+
+
 ## Server Configuration
 ## Spinlock
