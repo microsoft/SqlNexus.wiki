@@ -5,7 +5,7 @@
 **RML Utilities for SQL Server (x64)** 
 
 *  Version 09.04.0097 - https://github.com/microsoft/SqlNexus/releases/download/09.04.0097/RMLSetup_AMD64.msi
-*  Version 09.04.0100 (latest) When you install the Database Experimentation Assistant you can get the RML utilities (ReadTrace and ostress) from the folder: C:\Program Files (x86)\Microsoft Corporation\Database Experimentation Assistant\Dependencies\X64\
+*  Version 09.04.0100 (latest) When you install the [Database Experimentation Assistant](https://www.microsoft.com/download/details.aspx?id=54090) you can get the RML utilities (ReadTrace and ostress) from the folder: C:\Program Files (x86)\Microsoft Corporation\Database Experimentation Assistant\Dependencies\X64\
 
    The latest version 09.04.0097 can process trace and XEL files from all versions of SQL Server including SQL 2019.
 
