@@ -27,6 +27,7 @@ This report give you a overview number of locks being held or waited on by each 
 
 
 ## Top Query Plan Analysis
+[[Top Query Plan Analysis]]
 ## Database Configuration
 ## Server Configuration
 ## Spinlock
