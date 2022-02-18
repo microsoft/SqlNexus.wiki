@@ -7,4 +7,5 @@ Welcome to the SqlNexus wiki!
 1. [Sqldiag data collection templates including performance scripts](https://github.com/Microsoft/SqlNexus/wiki/Data-Collection-Templates)
 1. [RML Utility/ReadTrace download](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
 1. [[Reports]]
+1. [[Reports via SQL Queries]]
 1. [[Top Issues]]
