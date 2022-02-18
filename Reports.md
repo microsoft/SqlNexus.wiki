@@ -55,4 +55,13 @@ This report shows database properties such as auto close, auto stats etc.  It al
 
 
 ## Server Configuration
+This report shows common server properties: 
+  + general server information
+  + sp_configure
+  + trace flags
+  + startup parameters
+
+
+[[/Images/Server_Configuration.png]]
+
 ## Spinlock
