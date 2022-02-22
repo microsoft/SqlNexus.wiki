@@ -146,12 +146,10 @@ where c.ApplicationName = 'sqlcmd'
 ```
 
 ### Find Application Names 
-/* 
 This script finds the top 100 long running queries for which the CPU time is less than 80% of Duration , 
 meaning there was a wait. 
 Then it finds what wait types are responsible for this wait and summarizes the total wait_time by wait type for that query.
-Feel free to chagne something else or change the 80% to a smaller percent as these are arbitrary choices. The latter would mean that if say 50% was chosen, then out of the total duration the query ran on the CPU only 50% of the time, and the rest it waited for something. 
-*/
+Feel free to change something else or change the 80% to a smaller percent as these are arbitrary choices. The latter would mean that if say 50% was chosen, then out of the total duration the query ran on the CPU only 50% of the time, and the rest it waited for something. 
 
 ```sql
 with BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentOfDuration, NormText)
