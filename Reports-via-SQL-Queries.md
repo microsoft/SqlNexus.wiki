@@ -127,3 +127,12 @@ where blocking_session_id <> 0
 order by r.rownum
 ```
 
+### If statement events were collected, find all the statements that belong to a single batch
+```sql
+select sum(cpu) CPU, sum(Duration/1000.0) Duration , count(*) Occurrences, ub.NormText
+from ReadTrace.tblStatements b join ReadTrace.tblUniqueStatements ub
+	on b.HashID = ub.HashID
+where b.BatchSeq = 12345
+group by NormText
+order by Duration Desc
+```
