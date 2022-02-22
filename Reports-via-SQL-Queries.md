@@ -74,4 +74,18 @@ from tbl_REQUESTS r
 	and r.runtime between t.starttime and t.endtime)
 order by runtime asc
 ```
-    
+
+### Aggregate waits and the waiting queries from table tbl_batches (To get an idea where the issue is)
+
+```sql
+select count(*) occurrences, sum(r.wait_duration_ms) WaitDensity_ms, r.wait_type, 
+     q.procname, q.stmt_text 
+from tbl_REQUESTS r
+     join tbl_NOTABLEACTIVEQUERIES q
+     on r.session_id = q.session_id
+     and r.runtime = q.runtime
+where wait_type is not null 
+     and wait_type not in ('SP_SERVER_DIAGNOSTICS_SLEEP', 'backupio', 'BROKER_RECEIVE_WAITFOR')
+group by r.wait_type, q.procname, q.stmt_text
+order by WaitDensity_ms desc
+```   
