@@ -75,7 +75,7 @@ from tbl_REQUESTS r
 order by runtime asc
 ```
 
-### Aggregate waits and the waiting queries from table tbl_batches (To get an idea where the issue is)
+### Aggregate waits and the waiting queries from table tbl_batches (To get an idea where is the issue)
 
 ```sql
 select count(*) occurrences, sum(r.wait_duration_ms) WaitDensity_ms, r.wait_type, 
@@ -89,3 +89,14 @@ where wait_type is not null
 group by r.wait_type, q.procname, q.stmt_text
 order by WaitDensity_ms desc
 ```   
+
+### Waits aggregated by wait resource and wait type
+
+```sql
+select COUNT(*) occurrences, wait_resource, wait_type, 
+	max(wait_duration_ms) maxWaitMs
+from tbl_REQUESTS 
+where wait_type is not null
+group by wait_resource, wait_type
+order by occurrences desc
+```
