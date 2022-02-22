@@ -132,7 +132,7 @@ order by r.rownum
 select sum(cpu) CPU, sum(Duration/1000.0) Duration , count(*) Occurrences, ub.NormText
 from ReadTrace.tblStatements b join ReadTrace.tblUniqueStatements ub
 	on b.HashID = ub.HashID
-where b.BatchSeq = 12345
+where b.BatchSeq = <BatchSeq ID> -- Please put here Batch Sequence ID
 group by NormText
 order by Duration Desc
 ```
