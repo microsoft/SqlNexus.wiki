@@ -100,3 +100,21 @@ where wait_type is not null
 group by wait_resource, wait_type
 order by occurrences desc
 ```
+
+### Counts per wait type
+```sql
+select count(*) occurrences, wait_type 
+from tbl_REQUESTS r
+where wait_type is not null
+group by wait_type
+order by occurrences Desc
+```
+### Find head blockers and their queries
+```sql
+select runtime, head_blocker_session_id, head_blocker_proc_name,stmt_text as head_blocker_stmt, 
+        blocked_task_count, tot_wait_duration_ms as blocked_total_wait_dur_ms, 
+	avg_wait_duration_ms as blocked_avg_wait_dur_ms 
+from tbl_HEADBLOCKERSUMMARY
+order by runtime 
+```
+
