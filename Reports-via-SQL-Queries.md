@@ -118,3 +118,12 @@ from tbl_HEADBLOCKERSUMMARY
 order by runtime 
 ```
 
+### Find all blocked spids throughout entire PSSDIAG/SQLLogScout collection and the queries they are running
+```sql
+select * from tbl_REQUESTS r join tbl_NOTABLEACTIVEQUERIES q
+	on r.session_id = q.session_id
+	and r.runtime = q.runtime
+where blocking_session_id <> 0
+order by r.rownum
+```
+
