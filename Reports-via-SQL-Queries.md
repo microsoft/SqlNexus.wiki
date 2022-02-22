@@ -136,3 +136,11 @@ where b.BatchSeq = <BatchSeq ID> -- Please put here Batch Sequence ID
 group by NormText
 order by Duration Desc
 ```
+
+### Find all the batches executed by a particular application
+```sql
+select * from ReadTrace.tblBatches b 
+			  join ReadTrace.tblConnections c
+			  on b.ConnSeq = c.ConnSeq and b.session = c.session 
+where c.ApplicationName = 'sqlcmd'
+```
