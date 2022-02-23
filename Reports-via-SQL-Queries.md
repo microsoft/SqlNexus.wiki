@@ -170,3 +170,32 @@ and task_state != 'running' and task_state != 'runnable'
 group by wait_type, NormText
 order by MaxWaitDuration desc
 ```
+
+### Find the waits for SQL Sever 2005+
+```sql
+declare @minruntime2005 datetime, @maxruntime2005 datetime, @cpu_count int 
+select @minruntime2005 = min(runtime), @maxruntime2005 = MAX(runtime) from tbl_OS_WAIT_STATS
+select @cpu_count = PropertyValue from tbl_ServerProperties where PropertyName = 'cpu_count'
+
+select a.[wait_type], (b.[wait_time_ms]-a.[wait_time_ms]) TotalWait_ms_AcrossAllCPUs, 
+	DATEDIFF(SECOND,a.runtime,b.runtime) PSSDIAGCollectionTimeMin, (b.[wait_time_ms]-a.[wait_time_ms])/(DATEDIFF(SECOND,a.runtime,b.runtime)*@cpu_count) WaitTime_ms_per_second_per_cpu,
+	case when a.[wait_type] in 
+	('cxpacket', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 
+	'SLEEP_TASK', 'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER', 'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP'
+	) 
+	then 'IGNORE' End as Ignorable
+from 
+	(select * from tbl_OS_WAIT_STATS a where a.runtime = @minruntime2005) as a
+	inner join 
+	(select * from tbl_OS_WAIT_STATS b where b.runtime =@maxruntime2005) as b
+on a.[wait_type] = b.[wait_type]
+order by TotalWait_ms_AcrossAllCPUs desc
+```
+### Performance stats by app name
+```sql
+select sum(TotalDuration) Duration_ms, sum(TotalCPU) CPU_ms, sum(TotalReads) Reads, AppName 
+from  ReadTrace.tblBatchPartialAggs b inner join
+	  ReadTrace.tblUniqueAppNames a on a.iID = b.AppNameID
+group by AppName
+order by Duration_ms desc
+```
