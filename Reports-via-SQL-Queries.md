@@ -171,7 +171,7 @@ group by wait_type, NormText
 order by MaxWaitDuration desc
 ```
 
-### Find the waits for SQL Sever 2005+
+### Find the waits for SQL Server 
 ```sql
 declare @minruntime2005 datetime, @maxruntime2005 datetime, @cpu_count int 
 select @minruntime2005 = min(runtime), @maxruntime2005 = MAX(runtime) from tbl_OS_WAIT_STATS
@@ -200,7 +200,7 @@ group by AppName
 order by Duration_ms desc
 ```
 
-### Find SPINLOCKS for SQL 2005+ versions
+### Find SPINLOCKS for SQL Server
 ```sql
 declare @cpus int
 select @cpus = PropertyValue from tbl_ServerProperties
