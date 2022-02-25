@@ -362,4 +362,6 @@ group by u.NormText
 order by CPU desc
 ) as t
 select @top6_cpu CPU_min
+--What percentage of total CPU capacity was used by SQL Server
+select convert (decimal(10,4), (@top6_cpu/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
