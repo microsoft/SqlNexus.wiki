@@ -319,3 +319,47 @@ join
 on slow.hashid = fast.hashid
 order by SlowRunMinusFastRun_Delta_AvgDuration asc
 ```
+### CPU used by SQL Server queries as percentage of total CPU capacity
+
+```sql
+declare @collection_dur int, @cpu_count int, @cpu_usedby_sql decimal(10,4)
+
+--calculate the total colleciton duration
+select @collection_dur = DATEDIFF(MINUTE, min(tb.starttime), max(tb.EndTime)) 
+from ReadTrace.tblBatches tb
+
+--get the count of CPUs
+select @cpu_count = cpu_count from tbl_SYSINFO
+
+--calculate the total CPU used by SQL Server in all completed batches
+select @cpu_usedby_sql= SUM(cpu)/60000  from ReadTrace.tblBatches
+
+--What percentage of total CPU capacity was used by SQL Server
+select convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
+```
+
+### Calculate the CPU usage by the top 6 queries 
+
+```sql
+declare @collection_dur1 int, @cpu_count1 int
+
+--calculate the total colleciton duration
+select @collection_dur1 = DATEDIFF(MINUTE, min(tb.starttime), max(tb.EndTime)) 
+from ReadTrace.tblBatches tb
+
+--get the count of CPUs
+select @cpu_count1 = cpu_count from tbl_SYSINFO
+
+
+--calculate CPU used by top 6 queries
+declare @top6_cpu decimal(10,4)
+select @top6_cpu = SUM(cpu)/60000.00  from  
+(select top 100  sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) Executions, (sum(Duration)/1000)/COUNT(*) AvgDuration, sum(CPU)/count(*) AvgCPU, substring(NormText, 1, 100) NormText 
+from ReadTrace.tblBatches t 
+	join ReadTrace.tblUniqueBatches u
+	on t.HashID = u.HashID
+group by u.NormText
+order by CPU desc
+) as t
+select @top6_cpu CPU_min
+```
