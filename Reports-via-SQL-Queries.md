@@ -365,3 +365,37 @@ select @top6_cpu CPU_min
 --What percentage of total CPU capacity was used by SQL Server
 select convert (decimal(10,4), (@top6_cpu/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
+### Pulling query plans from PSSDIAG - if captured - for a particular 
+```sql
+SELECT a.[StmtSeq]
+      ,b.[EstimateRows]
+      ,ROUND(b.[Rows]/(b.[Executes]+0.000000000001),3) as [RowsPerExec]
+      ,b.[Rows]
+      ,b.[Executes]
+      ,c.[StmtText]
+      ,c.[StmtID]
+      ,c.[NodeID]
+      ,c.[Parent]
+      ,c.[PhysicalOp]
+      ,c.[LogicalOp]
+      ,c.[Argument]
+      ,c.[DefinedValues]
+      ,b.[EstimateRows]
+      ,c.[EstimateIO]
+      ,c.[EstimateCPU]
+      ,c.[AvgRowSize]
+      ,c.[TotalSubtreeCost]
+      ,c.[OutputList]
+      ,c.[Warnings]
+      ,c.[Type]
+      ,c.[Parallel]
+      ,b.[EstimateExecutes]
+from readtrace.tblPlans a 
+join readtrace.tblPlanRows b on a.seq = b.seq
+join readtrace.tblUniquePlanRows c on a.PlanHashId = c.PlanHashId and b.RowOrder = c.RowOrder
+where a.stmtseq = 4901976
+order by b.roworder asc
+
+--Transforming XML Plan to Legacy
+exec msdb.dbo.[usp_TransformShowplanXMLToLegacyShowplan] N'<paste your XML showplan here>'
+```
