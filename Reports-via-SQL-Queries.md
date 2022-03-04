@@ -227,8 +227,8 @@ select SlowRun_AvgDuration, FastRun_AvgDuration, SlowRun_AvgDuration - FastRun_A
 FastRun_AvgCPU, SlowRun_AvgCPU - FastRun_AvgCPU SlowRunMinusFastRun_AvgCPU ,SlowRun_Executions, FastRun_Executions, NormText 
 from (
 	select top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) SlowRun_Executions, (sum(Duration)/1000)/COUNT(*) SlowRun_AvgDuration, sum(CPU)/count(*) SlowRun_AvgCPU /*, substring(NormText, 1, 120) NormText*/ , t.HashID
-	from [117091816354876_MO_Slow].ReadTrace.tblBatches t 
-	join [117091816354876_MO_Slow].ReadTrace.tblUniqueBatches u
+	from [DB_MO_Slow].ReadTrace.tblBatches t 
+	join [DB_MO_Slow].ReadTrace.tblUniqueBatches u
 	on t.HashID = u.HashID
 	where u.normtext not like '%SP_MSFOREACHDB%' 
 	and u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
@@ -273,8 +273,8 @@ from (
 join
 (
 	select top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) FastRun_Executions, (sum(Duration)/1000)/COUNT(*) FastRun_AvgDuration, sum(CPU)/count(*) FastRun_AvgCPU, substring(NormText, 1, 120) NormText , t.HashID
-	from [117091816354876_MO_Fast].ReadTrace.tblBatches t 
-	join [117091816354876_MO_Fast].ReadTrace.tblUniqueBatches u
+	from [DB_MO_Fast].ReadTrace.tblBatches t 
+	join [DB_MO_Fast].ReadTrace.tblUniqueBatches u
 	on t.HashID = u.HashID
 	where u.normtext not like '%SP_MSFOREACHDB%' 
 	and u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
