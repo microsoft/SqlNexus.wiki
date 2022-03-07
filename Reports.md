@@ -25,6 +25,14 @@ This report give you a overview number of locks being held or waited on by each 
 
 [[/Images/Lock_Summary.png]]
 
+## Bottleneck Analysis
+
+### Report Purpose
+
+### Data Collection
+
+### Technical Details
+
 
 ## Top Query Plan Analysis
 
