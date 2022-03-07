@@ -33,6 +33,7 @@ This report give you a overview number of locks being held or waited on by each 
 
 ### Technical Details
 
+[[/Images/BottleneckAnalysis.png]]
 
 ## Top Query Plan Analysis
 
