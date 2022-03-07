@@ -44,13 +44,13 @@ SELECT Min(tb.StartTime) AS CollectionStartTime,
 FROM ReadTrace.tblBatches tb
 ```
 
-### Get the overall waits on server
+### Get the overall waits on server (Bottleneck Analysis)
 ```sql
 IF OBJECT_ID ('DataSet_WaitStats_WaitStatsTop5Categories') IS NOT NULL AND OBJECT_ID ('tbl_OS_WAIT_STATS') IS NOT NULL
    EXEC DataSet_WaitStats_WaitStatsTop5Categories 
 ```
 
-### Find any waits for a particular query (using the HashID of query)
+### Find any waits on a bottleneck for a particular query (using the HashID of query)
 
 ```sql
 select runtime,ecid,blocking_session_id, task_state, wait_type, 
