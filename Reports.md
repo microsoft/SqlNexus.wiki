@@ -26,9 +26,10 @@ This report give you a overview number of locks being held or waited on by each 
 [[/Images/Lock_Summary.png]]
 
 ## Bottleneck Analysis
+A bottleneck analysis means identify all the parameter(CPU, Memory, Disk IO...etc.) which are causing the degrade the performance of SQL Server.
 
 ### Report Purpose
-
+This report will give you an overview of all the probable cause of degrade the performance of SQL Server in terms of CPU, Memory, Disk..etc.
 ### Data Collection
 
 ### Technical Details
