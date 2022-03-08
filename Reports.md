@@ -33,6 +33,8 @@ This report will give you an overview of all the probable cause of degrade the p
 ### Data Collection
 
 ### Technical Details
+1. The top chart aggregates the CPU usages percentage with respect to time stamp for SQL Usages CPU as well as nonsql CPU usages.
+2. The second chart shows you the top wait types with respect to CPU usages of each wait types. So that user will have an idea that which wait type is causing more CPU which causes performance degrade.
 
 [[/Images/BottleneckAnalysis.png]]
 
