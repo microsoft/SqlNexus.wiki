@@ -353,21 +353,25 @@ select @cpu_count1 = cpu_count from tbl_SYSINFO
 
 --calculate CPU used by top 6 queries
 declare @top6_cpu decimal(10,4)
-select @top6_cpu = SUM(cpu)/60000.00  from  
-(select top 100  sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) Executions, (sum(Duration)/1000)/COUNT(*) AvgDuration, sum(CPU)/count(*) AvgCPU, substring(NormText, 1, 100) NormText 
-from ReadTrace.tblBatches t 
+
+select @top6_cpu = SUM(cpu)/60000.00  
+from  
+ (select top 100  sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) Executions, (sum(Duration)/1000)/COUNT(*) AvgDuration, 
+ sum(CPU)/count(*) AvgCPU, substring(NormText, 1, 100) NormText 
+ from ReadTrace.tblBatches t 
 	join ReadTrace.tblUniqueBatches u
 	on t.HashID = u.HashID
-group by u.NormText
-order by CPU desc
+ group by u.NormText
+ order by CPU desc
 ) as t
 select @top6_cpu CPU_min
+
 --What percentage of total CPU capacity was used by SQL Server
 select convert (decimal(10,4), (@top6_cpu/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
 ### Pulling query plans from PSSDIAG - if captured - for a particular 
 ```sql
-SELECT a.[StmtSeq]
+select a.[StmtSeq]
       ,b.[EstimateRows]
       ,ROUND(b.[Rows]/(b.[Executes]+0.000000000001),3) as [RowsPerExec]
       ,b.[Rows]
