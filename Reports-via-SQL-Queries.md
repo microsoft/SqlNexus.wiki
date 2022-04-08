@@ -1,6 +1,6 @@
 ## Purpose
 
-This page provides queries that you can run directly against the SQL Nexus database to get useful information from your performance data. These queries mimic some of the GUI reports but mostly expand on them or provide more advanced analysis scenarios.
+This page provides queries that you can run directly against the SQL Nexus database to get useful information FROM  your performance data. These queries mimic some of the GUI reports but mostly expand on them or provide more advanced analysis scenarios.
 
 ## Queries
 
@@ -9,38 +9,38 @@ Below are the most common troubleshooting queries you can use in analyzing the S
 ### Top 50 queries by duration (aggregate stats)
 
 ```sql
-select top 50 sum(b.Duration)/1000 Duration_ms, SUM(b.    CPU) CPU_ms, 
+SELECT top 50 sum(b.Duration)/1000 Duration_ms, SUM(b.    CPU) CPU_ms, 
 	sum(b.Duration)/1000 - sum(b.CPU) WaitTime_ms, convert(decimal(8,2),
 	(((sum(b.duration)/1000.00) - sum(b.cpu))/(SUM(b.duration)/1000))*100) waitpercentage, 
 	sum(b.Reads) Reads, COUNT(*) Executions, (sum(b.Duration)/1000)/COUNT(*) AvgDuration, 
 	sum(b.CPU)/count(*) AvgCPU, substring(ub.NormText, 1, 100) NormText , b.HashID
-from ReadTrace.tblBatches b 
-	join ReadTrace.tblUniqueBatches ub
-	on b.HashID = ub.HashID
-	group by ub.NormText, b.HashID
-	order by Duration_ms desc
+FROM  ReadTrace.tblBatches b 
+	JOIN  ReadTrace.tblUniqueBatches ub
+	ON b.HashID = ub.HashID
+	GROUP BY ub.NormText, b.HashID
+	ORDER BY Duration_ms DESC
 ```
 ### Stats for a specific query (based on HashID pulled form above)
 
 ```sql
-select top 20000 b.Session, b.Duration/1000 Duration, 
+SELECT top 20000 b.Session, b.Duration/1000 Duration, 
 	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, b.starttime, 
 	b.endtime,   substring(u.OrigText, 1, 1000) OrigText, batchseq 
-from ReadTrace.tblBatches b
-	join ReadTrace.tblUniqueBatches u
-	on b.HashID = u.HashID
-	join ReadTrace.tblConnections c
-	on b.ConnSeq = c.ConnSeq and b.session = c.session 
-	where b.HashID = 5155459154697299715
-	order by duration desc
+FROM  ReadTrace.tblBatches b
+	JOIN  ReadTrace.tblUniqueBatches u
+	ON b.HashID = u.HashID
+	JOIN  ReadTrace.tblConnections c
+	ON b.ConnSeq = c.ConnSeq AND b.session = c.session 
+	WHERE b.HashID = <hash_id> 
+	ORDER BY duration DESC
 ```
 
 ### What is the overall Pssdiag/SQLLogScout data collection time - in traces
 
 ```sql
-SELECT Min(tb.StartTime) AS CollectionStartTime, 
-       max(tb.EndTime)   AS  CollectionEndTime, 
-       DATEDIFF(MINUTE, min(tb.starttime), max(tb.EndTime)) AS CollectionDuration_min
+SELECT MIN(tb.StartTime) AS CollectionStartTime, 
+       MAX(tb.EndTime)   AS  CollectionEndTime, 
+       DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime)) AS CollectionDuration_min
 FROM ReadTrace.tblBatches tb
 ```
 
@@ -53,323 +53,329 @@ IF OBJECT_ID ('DataSet_WaitStats_WaitStatsTop5Categories') IS NOT NULL AND OBJEC
 ### Find any waits on a bottleneck for a particular query (using the HashID of query)
 
 ```sql
-select runtime,ecid,blocking_session_id, task_state, wait_type, 
+SELECT runtime,ecid,blocking_session_id, task_state, wait_type, 
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
-from tbl_REQUESTS r join ReadTrace.tblBatches b
-	on r.session_id = b.Session
-	and dateadd(hh, -2, r.runtime) between b.starttime and b.endtime  --have to modify datediff to account for Xevents times vs. server times
-where HashID = <hash_id>  -- change this value as per your query returning
-	and task_state != 'running' and task_state != 'runnable' 
+FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
+	ON r.session_id = b.Session
+	AND dateadd(hh, -2, r.runtime) between b.starttime AND b.endtime  --have to modify datediff to account for Xevents times vs. server times
+WHERE HashID = <hash_id>  -- change this value AS per your query returning
+	AND task_state != 'running' AND task_state != 'runnable' 
 ```
 
 ### Find any waits for a particular query (using top 20 waits for a particular query)
 
 ```sql
-select runtime,ecid,blocking_session_id, task_state, wait_type, 
+SELECT runtime,ecid,blocking_session_id, task_state, wait_type, 
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
-from tbl_REQUESTS r 
-	where session_id in (
-	select distinct top 20 t.session from ReadTrace.tblBatches t
-	where HashID = <hash_id> -- change this value as per your query returning
-	and r.runtime between t.starttime and t.endtime)
-order by runtime asc
+FROM  tbl_REQUESTS r 
+	WHERE session_id in (
+	SELECT DISTINCT top 20 t.session FROM  ReadTrace.tblBatches t
+	WHERE HashID = <hash_id> -- change this value AS per your query returning
+	AND r.runtime between t.starttime AND t.endtime)
+ORDER BY runtime asc
 ```
 
-### Aggregate waits and the waiting queries from table tbl_batches (To get an idea where is the issue)
+### Aggregate waits AND the waiting queries from tbl_batches table (To get an idea where issue may be)
 
 ```sql
-select count(*) occurrences, sum(r.wait_duration_ms) WaitDensity_ms, r.wait_type, 
+SELECT count(*) occurrences, sum(r.wait_duration_ms) WaitDensity_ms, r.wait_type, 
      q.procname, q.stmt_text 
-from tbl_REQUESTS r
-     join tbl_NOTABLEACTIVEQUERIES q
+FROM  tbl_REQUESTS r
+     JOIN  tbl_notableactivequeries q
      on r.session_id = q.session_id
-     and r.runtime = q.runtime
-where wait_type is not null 
-     and wait_type not in ('SP_SERVER_DIAGNOSTICS_SLEEP', 'backupio', 'BROKER_RECEIVE_WAITFOR')
-group by r.wait_type, q.procname, q.stmt_text
-order by WaitDensity_ms desc
+     AND r.runtime = q.runtime
+WHERE wait_type IS NOT NULL 
+     AND wait_type NOT IN ('SP_SERVER_DIAGNOSTICS_SLEEP', 'backupio', 'BROKER_RECEIVE_WAITFOR')
+GROUP BY r.wait_type, q.procname, q.stmt_text
+ORDER BY WaitDensity_ms DESC
 ```   
 
 ### Waits aggregated by wait resource and wait type
 
 ```sql
-select COUNT(*) occurrences, wait_resource, wait_type, 
-	max(wait_duration_ms) maxWaitMs
-from tbl_REQUESTS 
-where wait_type is not null
-group by wait_resource, wait_type
-order by occurrences desc
+SELECT COUNT(*) occurrences, wait_resource, wait_type, 
+	MAX(wait_duration_ms) maxWaitMs
+FROM  tbl_REQUESTS 
+WHERE wait_type IS NOT NULL
+GROUP BY wait_resource, wait_type
+ORDER BY occurrences DESC
 ```
 
 ### Counts per wait type
 ```sql
-select count(*) occurrences, wait_type 
-from tbl_REQUESTS r
-where wait_type is not null
-group by wait_type
-order by occurrences Desc
+SELECT count(*) occurrences, wait_type 
+FROM  tbl_REQUESTS r
+WHERE wait_type IS NOT NULL
+GROUP BY wait_type
+ORDER BY occurrences Desc
 ```
-### Find head blockers and their queries
+### Find head blockers AND their queries
 ```sql
-select runtime, head_blocker_session_id, head_blocker_proc_name,stmt_text as head_blocker_stmt, 
-        blocked_task_count, tot_wait_duration_ms as blocked_total_wait_dur_ms, 
-	avg_wait_duration_ms as blocked_avg_wait_dur_ms 
-from tbl_HEADBLOCKERSUMMARY
-order by runtime 
-```
-
-### Find all blocked spids throughout entire PSSDIAG/SQLLogScout collection and the queries they are running
-```sql
-select * from tbl_REQUESTS r join tbl_NOTABLEACTIVEQUERIES q
-	on r.session_id = q.session_id
-	and r.runtime = q.runtime
-where blocking_session_id <> 0
-order by r.rownum
+SELECT runtime, head_blocker_session_id, head_blocker_proc_name,stmt_text AS head_blocker_stmt, 
+        blocked_task_count, tot_wait_duration_ms AS blocked_total_wait_dur_ms, 
+	avg_wait_duration_ms AS blocked_avg_wait_dur_ms 
+FROM  tbl_HEADBLOCKERSUMMARY
+ORDER BY runtime 
 ```
 
-### If statement events were collected, find all the statements that belong to a single batch
+### Find all blocked spids throughout entire PSSDIAG/SQLLogScout collection AND the queries they are running
 ```sql
-select sum(cpu) CPU, sum(Duration/1000.0) Duration , count(*) Occurrences, ub.NormText
-from ReadTrace.tblStatements b join ReadTrace.tblUniqueStatements ub
-	on b.HashID = ub.HashID
-where b.BatchSeq = <BatchSeq ID> -- Please put here Batch Sequence ID
-group by NormText
-order by Duration Desc
+SELECT * FROM  tbl_REQUESTS r JOIN  tbl_NOTABLEACTIVEQUERIES q
+	ON r.session_id = q.session_id
+	AND r.runtime = q.runtime
+WHERE blocking_session_id <> 0
+ORDER BY r.rownum
+```
+
+### Find all the statements that belong to a single batch (if statement events were collected) 
+```sql
+SELECT sum(cpu) CPU, sum(Duration/1000.0) Duration , count(*) Occurrences, ub.NormText
+FROM  ReadTrace.tblStatements b JOIN  ReadTrace.tblUniqueStatements ub
+	ON b.HashID = ub.HashID
+WHERE b.BatchSeq = <BatchSeq ID> -- Please replaces with a valid BatchSeq from ReadTrace.tblBatches
+GROUP BY NormText
+ORDER BY Duration Desc
 ```
 
 ### Find all the batches executed by a particular application
 ```sql
-select * from ReadTrace.tblBatches b 
-			  join ReadTrace.tblConnections c
-			  on b.ConnSeq = c.ConnSeq and b.session = c.session 
-where c.ApplicationName = 'sqlcmd'
+SELECT * FROM  ReadTrace.tblBatches b 
+			  JOIN  ReadTrace.tblConnections c
+			  ON b.ConnSeq = c.ConnSeq AND b.session = c.session 
+WHERE c.ApplicationName = 'sqlcmd'
 ```
 
 ### Find Application Names 
 This script finds the top 100 long running queries for which the CPU time is less than 80% of Duration , 
 meaning there was a wait. 
-Then it finds what wait types are responsible for this wait and summarizes the total wait_time by wait type for that query.
-Feel free to change something else or change the 80% to a smaller percent as these are arbitrary choices. The latter would mean that if say 50% was chosen, then out of the total duration the query ran on the CPU only 50% of the time, and the rest it waited for something. 
+Then it finds what wait types are responsible for this wait AND summarizes the total wait_time by wait type for that query.
+Feel free to change something else or change the 80% to a smaller percent AS these are arbitrary choices. The latter would mean that if say 50% was chosen, then out of the total duration the query ran on the CPU only 50% of the time, AND the rest it waited for something. 
 
 ```sql
-with BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentOfDuration, NormText)
+WITH BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentOfDuration, NormText)
 as 
 (
-	select Session, starttime, endtime, b.hashid, cpu,duration, (CPU/Duration)/1000 CpuPercentOfDuration, NormText
-	from ReadTrace.tblBatches b join ReadTrace.tblUniqueBatches ub
+	SELECT Session, starttime, endtime, b.hashid, cpu,duration, (CPU/Duration)/1000 CpuPercentOfDuration, NormText
+	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
 	           on b.HashID = ub.HashID
-	where duration !=0
+	WHERE duration !=0
 )
-select top 100 max(wait_duration_ms) MaxWaitDuration, r.wait_type, t.NormText--aggreate the duration per wait_type
-from tbl_REQUESTS r
-       join BatchesData t
-       on r.runtime between t.starttime and t.endtime
-       and r.session_id = t.Session
-where t.cpupercentofduration < 0.80               -- where CPU is less than 80% of duration
-and task_state != 'running' and task_state != 'runnable' 
-group by wait_type, NormText
-order by MaxWaitDuration desc
+SELECT top 100 MAX(wait_duration_ms) MaxWaitDuration, r.wait_type, t.NormText--aggreate the duration per wait_type
+FROM  tbl_REQUESTS r
+       JOIN  BatchesData t
+       on r.runtime between t.starttime AND t.endtime
+       AND r.session_id = t.Session
+WHERE t.cpupercentofduration < 0.80               -- WHERE CPU is less than 80% of duration
+and task_state != 'running' AND task_state != 'runnable' 
+GROUP BY wait_type, NormText
+ORDER BY MaxWaitDuration DESC
 ```
 
 ### Find the waits for SQL Server 
-```sql
-declare @minruntime2005 datetime, @maxruntime2005 datetime, @cpu_count int 
-select @minruntime2005 = min(runtime), @maxruntime2005 = MAX(runtime) from tbl_OS_WAIT_STATS
-select @cpu_count = PropertyValue from tbl_ServerProperties where PropertyName = 'cpu_count'
 
-select a.[wait_type], (b.[wait_time_ms]-a.[wait_time_ms]) TotalWait_ms_AcrossAllCPUs, 
+```sql
+DECLARE @minruntime datetime, @maxruntime datetime, @cpu_count int 
+SELECT @minruntime = MIN(runtime), @maxruntime = MAX(runtime) FROM  tbl_OS_WAIT_STATS
+SELECT @cpu_count = PropertyValue FROM  tbl_ServerProperties WHERE PropertyName = 'cpu_count'
+
+SELECT a.[wait_type], (b.[wait_time_ms]-a.[wait_time_ms]) TotalWait_ms_AcrossAllCPUs, 
 	DATEDIFF(SECOND,a.runtime,b.runtime) PSSDIAGCollectionTimeMin, (b.[wait_time_ms]-a.[wait_time_ms])/(DATEDIFF(SECOND,a.runtime,b.runtime)*@cpu_count) WaitTime_ms_per_second_per_cpu,
 	case when a.[wait_type] in 
 	('cxpacket', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 
 	'SLEEP_TASK', 'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER', 'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP'
 	) 
-	then 'IGNORE' End as Ignorable
-from 
-	(select * from tbl_OS_WAIT_STATS a where a.runtime = @minruntime2005) as a
-	inner join 
-	(select * from tbl_OS_WAIT_STATS b where b.runtime =@maxruntime2005) as b
+	then 'IGNORE' END AS Ignorable
+FROM  
+	(SELECT * FROM  tbl_OS_WAIT_STATS a WHERE a.runtime = @minruntime) AS a
+	inner JOIN  
+	(SELECT * FROM  tbl_OS_WAIT_STATS b WHERE b.runtime =@maxruntime) AS b
 on a.[wait_type] = b.[wait_type]
-order by TotalWait_ms_AcrossAllCPUs desc
+ORDER BY TotalWait_ms_AcrossAllCPUs DESC
 ```
+
 ### Performance stats by app name
 ```sql
-select sum(TotalDuration) Duration_ms, sum(TotalCPU) CPU_ms, sum(TotalReads) Reads, AppName 
-from  ReadTrace.tblBatchPartialAggs b inner join
+SELECT sum(TotalDuration) Duration_ms, sum(TotalCPU) CPU_ms, sum(TotalReads) Reads, AppName 
+FROM   ReadTrace.tblBatchPartialAggs b inner JOIN 
 	  ReadTrace.tblUniqueAppNames a on a.iID = b.AppNameID
-group by AppName
-order by Duration_ms desc
+GROUP BY AppName
+ORDER BY Duration_ms DESC
 ```
 
 ### Find SPINLOCKS for SQL Server
 ```sql
-declare @cpus int
-select @cpus = PropertyValue from tbl_ServerProperties
-where PropertyName = 'cpu_count'
+DECLARE @cpus int
+SELECT @cpus = PropertyValue FROM  tbl_ServerProperties
+WHERE PropertyName = 'cpu_count'
 
-select  
-	t2.[name] as spinlock_name,  cast(cast(t2.spins as float) - cast(t1.spins as float) as bigint) delta_spins,  
-	cast (cast(t2.Backoffs as float) - cast (t1.Backoffs as float) as bigint) delta_backoff, 
+SELECT  
+	t2.[name] AS spinlock_name,  cast(cast(t2.spins AS float) - cast(t1.spins AS float) AS bigint) delta_spins,  
+	cast (cast(t2.Backoffs AS float) - cast (t1.Backoffs AS float) AS bigint) delta_backoff, 
 	DATEDIFF(MI,t1.runtime,t2.runtime) delta_minuntes,
-	(cast(cast(t2.spins as float) - cast(t1.spins as float) as bigint) )/DATEDIFF(millisecond,t1.runtime,t2.runtime)/@cpus  spins_per_millisecond_per_CPU
-from 
-	(select row_number () over ( partition by [name]  order by    runtime) row, *  from [tbl_SPINLOCKSTATS] where runtime in (select min(runtime) 
-         from tbl_spinlockstats) ) t1
-join 
-	(select row_number () over ( partition by [name]  order by    runtime) row, *  from [tbl_SPINLOCKSTATS]  where runtime in (select max(runtime) 
-         from tbl_spinlockstats) ) t2
-         on t1.row = t2.row and t1.[name]=t2.[name]
-order by delta_spins desc
+	(cast(cast(t2.spins AS float) - cast(t1.spins AS float) AS bigint) )/DATEDIFF(millisecond,t1.runtime,t2.runtime)/@cpus  spins_per_millisecond_per_CPU
+FROM  
+	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  FROM  [tbl_SPINLOCKSTATS] WHERE runtime in (SELECT MIN(runtime) 
+         FROM  tbl_spinlockstats) ) t1
+JOIN  
+	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  FROM  [tbl_SPINLOCKSTATS]  WHERE runtime in (SELECT MAX(runtime) 
+         FROM  tbl_spinlockstats) ) t2
+         on t1.row = t2.row AND t1.[name]=t2.[name]
+ORDER BY delta_spins DESC
 ```
 
-### Comparison between two databases (slow and fast for example). Just replace the database name after the FROM.
+### Performance Comparison between two log collecitons (Slow and Fast for example). 
+
+Using SQL Nexus import two separate Pssdiag/SQL LogScout collections into two differenent databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
+
 ```sql
-select SlowRun_AvgDuration, FastRun_AvgDuration, SlowRun_AvgDuration - FastRun_AvgDuration  SlowRunMinusFastRun_Delta_AvgDuration, SlowRun_AvgCPU, 
+SELECT SlowRun_AvgDuration, FastRun_AvgDuration, SlowRun_AvgDuration - FastRun_AvgDuration  SlowRunMinusFastRun_Delta_AvgDuration, SlowRun_AvgCPU, 
 FastRun_AvgCPU, SlowRun_AvgCPU - FastRun_AvgCPU SlowRunMinusFastRun_AvgCPU ,SlowRun_Executions, FastRun_Executions, NormText 
-from (
-	select top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) SlowRun_Executions, (sum(Duration)/1000)/COUNT(*) SlowRun_AvgDuration, sum(CPU)/count(*) SlowRun_AvgCPU /*, substring(NormText, 1, 120) NormText*/ , t.HashID
-	from [DB_MO_Slow].ReadTrace.tblBatches t 
-	join [DB_MO_Slow].ReadTrace.tblUniqueBatches u
-	on t.HashID = u.HashID
-	where u.normtext not like '%SP_MSFOREACHDB%' 
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
-	and u.NormText not like '%repl%'
-	and u.NormText not like '%distribution%'
-	and u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
-	and u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
-	and u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
-	and u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
-	and u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
-	and u.NormText not like '%SP_HELPDB%'
-	and u.NormText not like '%SP_DIAG_TRACE_FLAG%'
-	and u.NormText not like 'MASTER.DBO.XP_MSVER%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
-	and u.NormText not like '%DBCC SQLPERF%'
-	and u.NormText not like '%XP_MSVER%'
-	and u.NormText not like '%DBCC TRACESTATUS%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
-	and u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
-	and u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
-	and u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
-	and u.NormText not like '%PRINT {STR}%'
-	and u.normtext not like '%SP_GET_DISTRIBUTOR%'
-	and u.normtext not like '%MSGETVERSION%'
-	and u.normtext not like '%SP_GET_DTSPACKAGE%'
-	and u.normtext not like '%BACKUPSET%'
-	and u.NormText not like '%#MSDBFILELIST%'
-	and u.normtext not like '%SYSALTFILES%'
-	and u.normtext not like '%SYSDATABASES%'
-	and u.NormText not like '%SP_MSSQLDMO%'
-	and u.NormText not like '%CREATE TABLE #ERRORLOG%'
-	and u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
-	and u.normtext not like '%SYSCURCONFIGS%'
-	and u.normtext not like '%SP_PERF_STATS%'
-	and u.normtext not like '%FN_TRACE_GETINFO%'
-	and u.normtext not like '%##MAXNAMEWIDTH%'
-	group by u.NormText, t.HashID
-	order by duration desc
+FROM  (
+	SELECT top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) SlowRun_Executions, (sum(Duration)/1000)/COUNT(*) SlowRun_AvgDuration, sum(CPU)/count(*) SlowRun_AvgCPU /*, substring(NormText, 1, 120) NormText*/ , t.HashID
+	FROM  [DB_MO_Slow].ReadTrace.tblBatches t 
+	JOIN  [DB_MO_Slow].ReadTrace.tblUniqueBatches u
+	ON t.HashID = u.HashID
+	WHERE u.normtext not like '%SP_MSFOREACHDB%' 
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
+	AND u.NormText not like '%repl%'
+	AND u.NormText not like '%distribution%'
+	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
+	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
+	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
+	AND u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
+	AND u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
+	AND u.NormText not like '%SP_HELPDB%'
+	AND u.NormText not like '%SP_DIAG_TRACE_FLAG%'
+	AND u.NormText not like 'MASTER.DBO.XP_MSVER%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
+	AND u.NormText not like '%DBCC SQLPERF%'
+	AND u.NormText not like '%XP_MSVER%'
+	AND u.NormText not like '%DBCC TRACESTATUS%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
+	AND u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
+	AND u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
+	AND u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
+	AND u.NormText not like '%PRINT {STR}%'
+	AND u.normtext not like '%SP_GET_DISTRIBUTOR%'
+	AND u.normtext not like '%MSGETVERSION%'
+	AND u.normtext not like '%SP_GET_DTSPACKAGE%'
+	AND u.normtext not like '%BACKUPSET%'
+	AND u.NormText not like '%#MSDBFILELIST%'
+	AND u.normtext not like '%SYSALTFILES%'
+	AND u.normtext not like '%SYSDATABASES%'
+	AND u.NormText not like '%SP_MSSQLDMO%'
+	AND u.NormText not like '%CREATE TABLE #ERRORLOG%'
+	AND u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
+	AND u.normtext not like '%SYSCURCONFIGS%'
+	AND u.normtext not like '%SP_PERF_STATS%'
+	AND u.normtext not like '%FN_TRACE_GETINFO%'
+	AND u.normtext not like '%##MAXNAMEWIDTH%'
+	GROUP BY u.NormText, t.HashID
+	ORDER BY duration DESC
 ) slow 
-join
+JOIN 
 (
-	select top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) FastRun_Executions, (sum(Duration)/1000)/COUNT(*) FastRun_AvgDuration, sum(CPU)/count(*) FastRun_AvgCPU, substring(NormText, 1, 120) NormText , t.HashID
-	from [DB_MO_Fast].ReadTrace.tblBatches t 
-	join [DB_MO_Fast].ReadTrace.tblUniqueBatches u
-	on t.HashID = u.HashID
-	where u.normtext not like '%SP_MSFOREACHDB%' 
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
-	and u.NormText not like '%repl%'
-	and u.NormText not like '%distribution%'
-	and u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
-	and u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
-	and u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
-	and u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
-	and u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
-	and u.NormText not like '%SP_HELPDB%'
-	and u.NormText not like '%SP_DIAG_TRACE_FLAG%'
-	and u.NormText not like 'MASTER.DBO.XP_MSVER%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
-	and u.NormText not like '%DBCC SQLPERF%'
-	and u.NormText not like '%XP_MSVER%'
-	and u.NormText not like '%DBCC TRACESTATUS%'
-	and u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
-	and u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
-	and u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
-	and u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
-	and u.NormText not like '%PRINT {STR}%'
-	and u.normtext not like '%SP_GET_DISTRIBUTOR%'
-	and u.normtext not like '%MSGETVERSION%'
-	and u.normtext not like '%SP_GET_DTSPACKAGE%'
-	and u.normtext not like '%BACKUPSET%'
-	and u.NormText not like '%#MSDBFILELIST%'
-	and u.normtext not like '%SYSALTFILES%'
-	and u.normtext not like '%SYSDATABASES%'
-	and u.NormText not like '%SP_MSSQLDMO%'
-	and u.NormText not like '%CREATE TABLE #ERRORLOG%'
-	and u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
-	and u.normtext not like '%SYSCURCONFIGS%'
-	and u.normtext not like '%SP_PERF_STATS%'
-	and u.normtext not like '%FN_TRACE_GETINFO%'
-	and u.normtext not like '%##MAXNAMEWIDTH%'
-	group by u.NormText, t.HashID
-	order by Duration desc
+	SELECT top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) FastRun_Executions, (sum(Duration)/1000)/COUNT(*) FastRun_AvgDuration, sum(CPU)/count(*) FastRun_AvgCPU, substring(NormText, 1, 120) NormText , t.HashID
+	FROM  [DB_MO_Fast].ReadTrace.tblBatches t 
+	JOIN  [DB_MO_Fast].ReadTrace.tblUniqueBatches u
+	ON t.HashID = u.HashID
+	WHERE u.normtext not like '%SP_MSFOREACHDB%' 
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
+	AND u.NormText not like '%repl%'
+	AND u.NormText not like '%distribution%'
+	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
+	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
+	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
+	AND u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
+	AND u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
+	AND u.NormText not like '%SP_HELPDB%'
+	AND u.NormText not like '%SP_DIAG_TRACE_FLAG%'
+	AND u.NormText not like 'MASTER.DBO.XP_MSVER%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
+	AND u.NormText not like '%DBCC SQLPERF%'
+	AND u.NormText not like '%XP_MSVER%'
+	AND u.NormText not like '%DBCC TRACESTATUS%'
+	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
+	AND u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
+	AND u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
+	AND u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
+	AND u.NormText not like '%PRINT {STR}%'
+	AND u.normtext not like '%SP_GET_DISTRIBUTOR%'
+	AND u.normtext not like '%MSGETVERSION%'
+	AND u.normtext not like '%SP_GET_DTSPACKAGE%'
+	AND u.normtext not like '%BACKUPSET%'
+	AND u.NormText not like '%#MSDBFILELIST%'
+	AND u.normtext not like '%SYSALTFILES%'
+	AND u.normtext not like '%SYSDATABASES%'
+	AND u.NormText not like '%SP_MSSQLDMO%'
+	AND u.NormText not like '%CREATE TABLE #ERRORLOG%'
+	AND u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
+	AND u.normtext not like '%SYSCURCONFIGS%'
+	AND u.normtext not like '%SP_PERF_STATS%'
+	AND u.normtext not like '%FN_TRACE_GETINFO%'
+	AND u.normtext not like '%##MAXNAMEWIDTH%'
+	GROUP BY u.NormText, t.HashID
+	ORDER BY Duration DESC
 ) fast
 on slow.hashid = fast.hashid
-order by SlowRunMinusFastRun_Delta_AvgDuration asc
+ORDER BY SlowRunMinusFastRun_Delta_AvgDuration asc
 ```
-### CPU used by SQL Server queries as percentage of total CPU capacity
+### CPU used by SQL Server queries AS percentage of total CPU capacity
 
 ```sql
-declare @collection_dur int, @cpu_count int, @cpu_usedby_sql decimal(10,4)
+DECLARE @collection_dur int, @cpu_count int, @cpu_usedby_sql decimal(10,4)
 
 --calculate the total colleciton duration
-select @collection_dur = DATEDIFF(MINUTE, min(tb.starttime), max(tb.EndTime)) 
-from ReadTrace.tblBatches tb
+SELECT @collection_dur = DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime)) 
+FROM  ReadTrace.tblBatches tb
 
 --get the count of CPUs
-select @cpu_count = cpu_count from tbl_SYSINFO
+SELECT @cpu_count = cpu_count FROM  tbl_SYSINFO
 
 --calculate the total CPU used by SQL Server in all completed batches
-select @cpu_usedby_sql= SUM(cpu)/60000  from ReadTrace.tblBatches
+SELECT @cpu_usedby_sql= SUM(cpu)/60000  FROM  ReadTrace.tblBatches
 
 --What percentage of total CPU capacity was used by SQL Server
-select convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
+SELECT convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
 
-### Calculate the CPU usage by the top 6 queries 
+### Calculate the cumulative CPU usage of the top 100 queries as percent of CPU capacity
 
 ```sql
-declare @collection_dur1 int, @cpu_count1 int
+DECLARE @collection_dur1 int, @cpu_count1 int
 
 --calculate the total colleciton duration
-select @collection_dur1 = DATEDIFF(MINUTE, min(tb.starttime), max(tb.EndTime)) 
-from ReadTrace.tblBatches tb
+SELECT @collection_dur1 = DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime)) 
+FROM  ReadTrace.tblBatches tb
 
 --get the count of CPUs
-select @cpu_count1 = cpu_count from tbl_SYSINFO
+SELECT @cpu_count1 = cpu_count FROM  tbl_SYSINFO
 
 
---calculate CPU used by top 6 queries
-declare @top6_cpu decimal(10,4)
-select @top6_cpu = SUM(cpu)/60000.00  from  
-(select top 100  sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) Executions, (sum(Duration)/1000)/COUNT(*) AvgDuration, sum(CPU)/count(*) AvgCPU, substring(NormText, 1, 100) NormText 
-from ReadTrace.tblBatches t 
-	join ReadTrace.tblUniqueBatches u
-	on t.HashID = u.HashID
-group by u.NormText
-order by CPU desc
-) as t
-select @top6_cpu CPU_min
+--calculate CPU used by top X queries
+DECLARE @top_cpu_qrs decimal(10,4)
+SELECT @top_cpu_qrs = SUM(cpu)/60000.00  FROM   
+(SELECT top 100  sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) Executions, (sum(Duration)/1000)/COUNT(*) AvgDuration, sum(CPU)/count(*) AvgCPU, substring(NormText, 1, 100) NormText 
+FROM  ReadTrace.tblBatches t 
+	JOIN  ReadTrace.tblUniqueBatches u
+	ON t.HashID = u.HashID
+GROUP BY u.NormText
+ORDER BY CPU DESC
+) AS t
+SELECT @top_cpu_qrs CPU_min
 --What percentage of total CPU capacity was used by SQL Server
-select convert (decimal(10,4), (@top6_cpu/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
+SELECT convert (decimal(10,4), (@top_cpu_qrs/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
-### Pulling query plans from PSSDIAG - if captured - for a particular 
+
+### Pulling query plans FROM  PSSDIAG - if captured - for a particular 
 ```sql
 SELECT a.[StmtSeq]
       ,b.[EstimateRows]
-      ,ROUND(b.[Rows]/(b.[Executes]+0.000000000001),3) as [RowsPerExec]
+      ,ROUND(b.[Rows]/(b.[Executes]+0.000000000001),3) AS [RowsPerExec]
       ,b.[Rows]
       ,b.[Executes]
       ,c.[StmtText]
@@ -390,12 +396,120 @@ SELECT a.[StmtSeq]
       ,c.[Type]
       ,c.[Parallel]
       ,b.[EstimateExecutes]
-from readtrace.tblPlans a 
-join readtrace.tblPlanRows b on a.seq = b.seq
-join readtrace.tblUniquePlanRows c on a.PlanHashId = c.PlanHashId and b.RowOrder = c.RowOrder
-where a.stmtseq = 4901976
-order by b.roworder asc
+FROM  readtrace.tblPlans a 
+JOIN  readtrace.tblPlanRows b on a.seq = b.seq
+JOIN  readtrace.tblUniquePlanRows c on a.PlanHashId = c.PlanHashId AND b.RowOrder = c.RowOrder
+WHERE a.stmtseq = 4901976
+ORDER BY b.roworder asc
 
 --Transforming XML Plan to Legacy
 exec msdb.dbo.[usp_TransformShowplanXMLToLegacyShowplan] N'<paste your XML showplan here>'
+```
+
+### Statistics information about a particular database
+
+```sql
+SELECT Database_Id,Database_Name ,Object_Name ,object_id ,stats_id ,
+       last_updated ,rows ,rows_sampled ,steps ,unfiltered_rows ,
+	   modification_counter ,persisted_sample_percent
+FROM dbo.tbl_dm_db_stats_properties
+WHERE Database_Name = 'YourDBName'
+```
+
+### SQL CPU Usage on the system
+
+```sql
+SELECT EventTime, system_idle_cpu, sql_cpu_utilization
+FROM tbl_SQL_CPU_HEALTH cpu1
+ORDER BY EventTime
+```
+
+> [Note!] 
+> Be aware that in some cases this data may not be accurate AS it is being sourced FROM  sys.dm_os_ring_buffers. The DMVs has been deprecated AND sometimes not reporting correct results for CPU FROM  SQL Server.
+
+
+### Loaded modules inside SQL Server (non-Microsoft)
+
+```sql
+
+--loaded modules
+SELECT name,*
+FROM [dbo].[tbl_dm_os_loaded_modules]
+WHERE company NOT LIKE '%Microsoft%'
+```
+
+### Hash warnings analysis: Discover queries that produced hash warnings 
+
+```sql
+SELECT ts.subclass_name AS [Hash Warning type]
+             ,count(a.seq) AS [# Hash Warning events]
+             ,substring(c.Origtext,1,3000) AS [Query Text]
+FROM readtrace.tblInterestingEvents a
+       INNER JOIN readtrace.tblBatches b ON a.Session = b.Session AND a.DBID = b.DBID 
+	     AND a.Seq BETWEEN b.StartSeq AND b.EndSeq
+       INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
+       INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
+       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id 
+	     AND ts.subclass_value=a.EventSubclass
+WHERE te.name = 'Hash Warning'
+GROUP BY substring(c.Origtext,1,3000)
+             ,ts.subclass_name
+ORDER BY [# Hash Warning events] DESC
+```
+
+### Sort warnings analysis:  queries that produced sort warnings
+
+```sql
+SELECT ts.subclass_name AS [Sort Warning type]
+             ,count(a.seq) AS [# Sort Warning events]
+             ,substring(c.Origtext,1,3000) AS [Query Text]
+FROM readtrace.tblInterestingEvents a
+       INNER JOIN readtrace.tblBatches b ON a.Session = b.Session 
+	     AND a.DBID = b.DBID 
+	     AND a.Seq BETWEEN b.StartSeq AND b.EndSeq
+       INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
+       INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
+       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id AND ts.subclass_value=a.EventSubclass
+WHERE te.name = 'Sort Warnings'
+GROUP BY substring(c.Origtext,1,3000)
+             ,ts.subclass_name
+ORDER BY [# Sort Warning events] DESC
+```
+
+### Cross Join analysis: batches WITH Missing Join Predicate errors
+
+```sql
+SELECT  count(a.seq) AS [# Cross Join Warning events]
+        ,substring(c.Origtext,1,3000) AS [Query Text]
+FROM readtrace.tblInterestingEvents a
+       INNER JOIN readtrace.tblBatches b ON a.Session = b.Session 
+         AND a.DBID = b.DBID 
+         AND a.Seq BETWEEN b.StartSeq AND b.EndSeq
+       INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
+       INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
+       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id AND ts.subclass_value=a.EventSubclass
+WHERE te.name = 'Missing Join Predicate'
+GROUP BY substring(c.Origtext,1,3000)
+ORDER BY [# Cross Join Warning events] DESC
+```
+
+### Queries WITH exceptions
+
+```sql
+SELECT        SUBSTRING(a.TextData, 1,50)  [Exception message]
+             ,SUBSTRING(c.Origtext,1,3000) AS [Query Text]
+FROM readtrace.tblInterestingEvents a
+       INNER JOIN readtrace.tblBatches b ON a.Session = b.Session  
+	     AND a.DBID = b.DBID  
+		 AND a.Seq BETWEEN b.StartSeq  AND b.EndSeq
+       INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
+       INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
+       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id  
+	     AND ts.subclass_value=a.EventSubclass
+WHERE te.name = 'Exception'
+  AND isnull(a.Error,0) not in ( 208 -- Missing objects
+                                 ,7969  -- No active open transactions (DBCC OPENTRAN)
+                                 ,2812  -- Could not find Stored Procedure
+                                 ,2714   -- Object already exists
+             )      
 ```
