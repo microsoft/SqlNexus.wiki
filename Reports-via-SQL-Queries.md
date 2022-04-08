@@ -9,7 +9,7 @@ Below are the most common troubleshooting queries you can use in analyzing the S
 ### Top 50 longest-running queries by duration (aggregate stats)
 
 ```sql
-SELECT TOP 50 sum(b.Duration)/1000 Duration_ms, SUM(b.    CPU) CPU_ms, 
+SELECT TOP 50 sum(b.Duration)/1000 Duration_ms, SUM(b.CPU) CPU_ms, 
 	sum(b.Duration)/1000 - sum(b.CPU) WaitTime_ms, convert(decimal(8,2),
 	(((sum(b.duration)/1000.00) - sum(b.cpu))/(SUM(b.duration)/1000))*100) waitpercentage, 
 	sum(b.Reads) Reads, COUNT(*) Executions, (sum(b.Duration)/1000)/COUNT(*) AvgDuration, 
@@ -69,7 +69,21 @@ SELECT runtime,ecid,blocking_session_id, task_state, wait_type,
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
 FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
 	ON r.session_id = b.Session
-	AND dateadd(hh, -2, r.runtime) between b.starttime AND b.endtime  --have to modify datediff to account for Xevents times vs. server times
+	and r.runtime between b.StartTime_local and EndTime_local
+WHERE HashID = <hash_id>  -- change this value 
+	AND task_state != 'running' AND task_state != 'runnable' 
+```
+
+If you are using an older version of SQLNexus which did not create the StartTime_local and EndTime_local columns, use this query and you have to modify datediff to account for Xevents (UTC) times vs. local server times
+Also, replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
+
+
+```sql
+SELECT runtime,ecid,blocking_session_id, task_state, wait_type, 
+	wait_duration_ms, wait_resource, tran_name, command, request_status 
+FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
+	ON r.session_id = b.Session
+	AND dateadd(hh, -2, r.runtime) between b.starttime AND b.endtime  
 WHERE HashID = <hash_id>  -- change this value 
 	AND task_state != 'running' AND task_state != 'runnable' 
 ```
@@ -153,7 +167,7 @@ ORDER BY r.rownum
 
 ### Find all the statements that belong to a single batch (if statement events were collected) 
 
-Please replace <BatchSeq> with a valid BatchSeq from ReadTrace.tblBatches. You can find what query text corresponds to a batch by joining with ReadTrace.tblUniqueBatches and look at OrigText or NormText columns
+Please replace <BatchSeq> with a valid BatchSeq from ReadTrace.tblBatches. You can find what query text corresponds to a batch by joining with ReadTrace.tblUniqueBatches and look at OrigText or NormText columns.
 
 ```sql
 SELECT sum(cpu) CPU, SUM(Duration/1000.0) Duration , COUNT(*) Occurrences, ub.NormText
