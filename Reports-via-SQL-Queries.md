@@ -15,10 +15,10 @@ SELECT top 50 sum(b.Duration)/1000 Duration_ms, SUM(b.    CPU) CPU_ms,
 	sum(b.Reads) Reads, COUNT(*) Executions, (sum(b.Duration)/1000)/COUNT(*) AvgDuration, 
 	sum(b.CPU)/count(*) AvgCPU, substring(ub.NormText, 1, 100) NormText , b.HashID
 FROM  ReadTrace.tblBatches b 
-	JOIN  ReadTrace.tblUniqueBatches ub
-	ON b.HashID = ub.HashID
-	GROUP BY ub.NormText, b.HashID
-	ORDER BY Duration_ms DESC
+JOIN  ReadTrace.tblUniqueBatches ub
+  ON b.HashID = ub.HashID
+GROUP BY ub.NormText, b.HashID
+ORDER BY Duration_ms DESC
 ```
 ### Stats for a specific query (based on HashID pulled form above)
 
@@ -27,12 +27,12 @@ SELECT top 20000 b.Session, b.Duration/1000 Duration,
 	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, b.starttime, 
 	b.endtime,   substring(u.OrigText, 1, 1000) OrigText, batchseq 
 FROM  ReadTrace.tblBatches b
-	JOIN  ReadTrace.tblUniqueBatches u
-	ON b.HashID = u.HashID
-	JOIN  ReadTrace.tblConnections c
-	ON b.ConnSeq = c.ConnSeq AND b.session = c.session 
-	WHERE b.HashID = <hash_id> 
-	ORDER BY duration DESC
+JOIN  ReadTrace.tblUniqueBatches u
+  ON b.HashID = u.HashID
+JOIN  ReadTrace.tblConnections c
+  ON b.ConnSeq = c.ConnSeq AND b.session = c.session 
+WHERE b.HashID = <hash_id> 
+ORDER BY duration DESC
 ```
 
 ### What is the overall Pssdiag/SQLLogScout data collection time - in traces
@@ -52,26 +52,30 @@ IF OBJECT_ID ('DataSet_WaitStats_WaitStatsTop5Categories') IS NOT NULL AND OBJEC
 
 ### Find any waits on a bottleneck for a particular query (using the HashID of query)
 
+Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice
+
 ```sql
 SELECT runtime,ecid,blocking_session_id, task_state, wait_type, 
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
 FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
 	ON r.session_id = b.Session
 	AND dateadd(hh, -2, r.runtime) between b.starttime AND b.endtime  --have to modify datediff to account for Xevents times vs. server times
-WHERE HashID = <hash_id>  -- change this value AS per your query returning
+WHERE HashID = <hash_id>  -- change this value 
 	AND task_state != 'running' AND task_state != 'runnable' 
 ```
 
 ### Find any waits for a particular query (using top 20 waits for a particular query)
 
+Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice
+
 ```sql
-SELECT runtime,ecid,blocking_session_id, task_state, wait_type, 
-	wait_duration_ms, wait_resource, tran_name, command, request_status 
+SELECT runtime,ecid,blocking_session_id, task_state, wait_type,
+       wait_duration_ms, wait_resource, tran_name, command, request_status 
 FROM  tbl_REQUESTS r 
-	WHERE session_id in (
+WHERE session_id in (
 	SELECT DISTINCT top 20 t.session FROM  ReadTrace.tblBatches t
-	WHERE HashID = <hash_id> -- change this value AS per your query returning
-	AND r.runtime between t.starttime AND t.endtime)
+	WHERE HashID = <hash_id> -- change this value with a valid HashID
+      AND r.runtime between t.starttime AND t.endtime)
 ORDER BY runtime asc
 ```
 
@@ -112,15 +116,17 @@ ORDER BY occurrences Desc
 ### Find head blockers AND their queries
 ```sql
 SELECT runtime, head_blocker_session_id, head_blocker_proc_name,stmt_text AS head_blocker_stmt, 
-        blocked_task_count, tot_wait_duration_ms AS blocked_total_wait_dur_ms, 
-	avg_wait_duration_ms AS blocked_avg_wait_dur_ms 
+       blocked_task_count, tot_wait_duration_ms AS blocked_total_wait_dur_ms, 
+       avg_wait_duration_ms AS blocked_avg_wait_dur_ms 
 FROM  tbl_HEADBLOCKERSUMMARY
 ORDER BY runtime 
 ```
 
 ### Find all blocked spids throughout entire PSSDIAG/SQLLogScout collection AND the queries they are running
 ```sql
-SELECT * FROM  tbl_REQUESTS r JOIN  tbl_NOTABLEACTIVEQUERIES q
+SELECT * 
+FROM  tbl_REQUESTS r 
+JOIN  tbl_NOTABLEACTIVEQUERIES q
 	ON r.session_id = q.session_id
 	AND r.runtime = q.runtime
 WHERE blocking_session_id <> 0
@@ -128,11 +134,15 @@ ORDER BY r.rownum
 ```
 
 ### Find all the statements that belong to a single batch (if statement events were collected) 
+
+Please replace <BatchSeq ID> with a valid BatchSeq from ReadTrace.tblBatches
+
 ```sql
-SELECT sum(cpu) CPU, sum(Duration/1000.0) Duration , count(*) Occurrences, ub.NormText
-FROM  ReadTrace.tblStatements b JOIN  ReadTrace.tblUniqueStatements ub
+SELECT sum(cpu) CPU, SUM(Duration/1000.0) Duration , COUNT(*) Occurrences, ub.NormText
+FROM  ReadTrace.tblStatements b 
+JOIN  ReadTrace.tblUniqueStatements ub
 	ON b.HashID = ub.HashID
-WHERE b.BatchSeq = <BatchSeq ID> -- Please replaces with a valid BatchSeq from ReadTrace.tblBatches
+WHERE b.BatchSeq = <BatchSeq ID> 
 GROUP BY NormText
 ORDER BY Duration Desc
 ```
@@ -156,12 +166,14 @@ Feel free to change something else or change the 80% to a smaller percent AS the
 WITH BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentOfDuration, NormText)
 as 
 (
-	SELECT Session, starttime, endtime, b.hashid, cpu,duration, (CPU/Duration)/1000 CpuPercentOfDuration, NormText
+	SELECT Session, starttime, endtime, b.hashid, cpu,duration, 
+	  (CPU/Duration)/1000 CpuPercentOfDuration, NormText
 	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
 	  ON b.HashID = ub.HashID
 	WHERE duration !=0
 )
-SELECT top 100 MAX(wait_duration_ms) MaxWaitDuration, r.wait_type, t.NormText--aggreate the duration per wait_type
+SELECT top 100 MAX(wait_duration_ms) MaxWaitDuration, r.wait_type, 
+       t.NormText--aggreate the duration per wait_type and normtext
 FROM  tbl_REQUESTS r
 JOIN  BatchesData t
   ON r.runtime between t.starttime AND t.endtime
@@ -180,15 +192,18 @@ SELECT @minruntime = MIN(runtime), @maxruntime = MAX(runtime) FROM  tbl_OS_WAIT_
 SELECT @cpu_count = PropertyValue FROM  tbl_ServerProperties WHERE PropertyName = 'cpu_count'
 
 SELECT a.[wait_type], (b.[wait_time_ms]-a.[wait_time_ms]) TotalWait_ms_AcrossAllCPUs, 
-	DATEDIFF(SECOND,a.runtime,b.runtime) PSSDIAGCollectionTimeMin, (b.[wait_time_ms]-a.[wait_time_ms])/(DATEDIFF(SECOND,a.runtime,b.runtime)*@cpu_count) WaitTime_ms_per_second_per_cpu,
-	case when a.[wait_type] in 
-	('cxpacket', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 
-	'SLEEP_TASK', 'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER', 'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP'
+	DATEDIFF(SECOND,a.runtime,b.runtime) PSSDIAGCollectionTimeMin, 
+	(b.[wait_time_ms]-a.[wait_time_ms])/(DATEDIFF(SECOND,a.runtime,b.runtime)*@cpu_count) WaitTime_ms_per_second_per_cpu,
+	CASE WHEN a.[wait_type] in 
+	('CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH',
+	 'WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+	 'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+	 'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP'
 	) 
 	THEN 'IGNORE' END AS Ignorable
 FROM  
 	(SELECT * FROM  tbl_OS_WAIT_STATS a WHERE a.runtime = @minruntime) AS a
-	inner JOIN  
+INNER JOIN  
 	(SELECT * FROM  tbl_OS_WAIT_STATS b WHERE b.runtime =@maxruntime) AS b
 ON a.[wait_type] = b.[wait_type]
 ORDER BY TotalWait_ms_AcrossAllCPUs DESC
@@ -216,8 +231,9 @@ SELECT
 	DATEDIFF(MI,t1.runtime,t2.runtime) delta_minuntes,
 	(cast(cast(t2.spins AS float) - cast(t1.spins AS float) AS bigint) )/DATEDIFF(millisecond,t1.runtime,t2.runtime)/@cpus  spins_per_millisecond_per_CPU
 FROM  
-	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  FROM  [tbl_SPINLOCKSTATS] WHERE runtime in (SELECT MIN(runtime) 
-         FROM  tbl_spinlockstats) ) t1
+	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  
+	 FROM  [tbl_SPINLOCKSTATS] 
+	 WHERE runtime in (SELECT MIN(runtime) FROM  tbl_spinlockstats) ) t1
 JOIN  
 	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  
 	 FROM  [tbl_SPINLOCKSTATS]  
@@ -234,7 +250,8 @@ ORDER BY delta_spins DESC
 Using SQL Nexus import two separate Pssdiag/SQL LogScout collections into two differenent databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
 
 ```sql
-SELECT SlowRun_AvgDuration, FastRun_AvgDuration, SlowRun_AvgDuration - FastRun_AvgDuration  SlowRunMinusFastRun_Delta_AvgDuration, 
+SELECT SlowRun_AvgDuration, FastRun_AvgDuration, 
+  SlowRun_AvgDuration - FastRun_AvgDuration  AS SlowRunMinusFastRun_Delta_AvgDuration, 
   SlowRun_AvgCPU, FastRun_AvgCPU, SlowRun_AvgCPU - FastRun_AvgCPU SlowRunMinusFastRun_AvgCPU ,SlowRun_Executions, 
   FastRun_Executions, NormText 
 FROM  (
@@ -420,7 +437,8 @@ SELECT a.[StmtSeq]
       ,b.[EstimateExecutes]
 FROM  readtrace.tblPlans a 
 JOIN  readtrace.tblPlanRows b ON a.seq = b.seq
-JOIN  readtrace.tblUniquePlanRows c ON a.PlanHashId = c.PlanHashId AND b.RowOrder = c.RowOrder
+JOIN  readtrace.tblUniquePlanRows c 
+  ON a.PlanHashId = c.PlanHashId AND b.RowOrder = c.RowOrder
 WHERE a.stmtseq = <stmt_seq>
 ORDER BY b.roworder asc
 
@@ -460,7 +478,7 @@ FROM [dbo].[tbl_dm_os_loaded_modules]
 WHERE company NOT LIKE '%Microsoft%'
 ```
 
-### Hash warnings analysis: Discover queries that produced hash warnings 
+### Hash warnings analysis: queries that produced hash warnings 
 
 ```sql
 SELECT ts.subclass_name AS [Hash Warning type]
@@ -471,8 +489,9 @@ FROM readtrace.tblInterestingEvents a
 	     AND a.Seq BETWEEN b.StartSeq AND b.EndSeq
        INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
        INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
-       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id 
-	     AND ts.subclass_value=a.EventSubclass
+       LEFT OUTER JOIN sys.trace_subclass_values ts 
+	     ON ts.trace_event_id = te.trace_event_id 
+	       AND ts.subclass_value=a.EventSubclass
 WHERE te.name = 'Hash Warning'
 GROUP BY substring(c.Origtext,1,3000)
              ,ts.subclass_name
@@ -491,7 +510,9 @@ FROM readtrace.tblInterestingEvents a
 	     AND a.Seq BETWEEN b.StartSeq AND b.EndSeq
        INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
        INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
-       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id AND ts.subclass_value=a.EventSubclass
+       LEFT OUTER JOIN sys.trace_subclass_values ts 
+	     ON ts.trace_event_id = te.trace_event_id 
+		   AND ts.subclass_value=a.EventSubclass
 WHERE te.name = 'Sort Warnings'
 GROUP BY substring(c.Origtext,1,3000)
              ,ts.subclass_name
@@ -509,7 +530,9 @@ FROM readtrace.tblInterestingEvents a
          AND a.Seq BETWEEN b.StartSeq AND b.EndSeq
        INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
        INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
-       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id AND ts.subclass_value=a.EventSubclass
+       LEFT OUTER JOIN sys.trace_subclass_values ts 
+	     ON ts.trace_event_id = te.trace_event_id 
+		   AND ts.subclass_value=a.EventSubclass
 WHERE te.name = 'Missing Join Predicate'
 GROUP BY substring(c.Origtext,1,3000)
 ORDER BY [# Cross Join Warning events] DESC
@@ -526,8 +549,9 @@ FROM readtrace.tblInterestingEvents a
 		 AND a.Seq BETWEEN b.StartSeq  AND b.EndSeq
        INNER JOIN readtrace.tblUniqueBatches c ON b.HashID = c.HashID
        INNER JOIN sys.trace_events te ON te.trace_event_id = a.EventID
-       LEFT OUTER JOIN sys.trace_subclass_values ts ON ts.trace_event_id = te.trace_event_id  
-	     AND ts.subclass_value=a.EventSubclass
+       LEFT OUTER JOIN sys.trace_subclass_values ts 
+	     ON ts.trace_event_id = te.trace_event_id  
+	       AND ts.subclass_value=a.EventSubclass
 WHERE te.name = 'Exception'
   AND isnull(a.Error,0) not in ( 208 -- Missing objects
                                  ,7969  -- No active open transactions (DBCC OPENTRAN)
