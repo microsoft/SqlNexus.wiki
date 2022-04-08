@@ -478,7 +478,7 @@ GROUP BY substring(c.Origtext,1,3000)
 ORDER BY [# Sort Warning events] DESC
 ```
 
-### Cross Join analysis: batches WITH Missing Join Predicate errors
+### Cross Join analysis: batches that encountered Missing Join Predicate errors
 
 ```sql
 SELECT  count(a.seq) AS [# Cross Join Warning events]
@@ -495,7 +495,7 @@ GROUP BY substring(c.Origtext,1,3000)
 ORDER BY [# Cross Join Warning events] DESC
 ```
 
-### Queries WITH exceptions
+### Queries that encountered various Errors
 
 ```sql
 SELECT        SUBSTRING(a.TextData, 1,50)  [Exception message]
