@@ -139,9 +139,10 @@ ORDER BY Duration Desc
 
 ### Find all the batches executed by a particular application
 ```sql
-SELECT * FROM  ReadTrace.tblBatches b 
-			  JOIN  ReadTrace.tblConnections c
-			  ON b.ConnSeq = c.ConnSeq AND b.session = c.session 
+SELECT * 
+FROM  ReadTrace.tblBatches b 
+JOIN  ReadTrace.tblConnections c
+  ON b.ConnSeq = c.ConnSeq AND b.session = c.session 
 WHERE c.ApplicationName = 'sqlcmd'
 ```
 
@@ -157,16 +158,16 @@ as
 (
 	SELECT Session, starttime, endtime, b.hashid, cpu,duration, (CPU/Duration)/1000 CpuPercentOfDuration, NormText
 	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
-	           ON b.HashID = ub.HashID
+	  ON b.HashID = ub.HashID
 	WHERE duration !=0
 )
 SELECT top 100 MAX(wait_duration_ms) MaxWaitDuration, r.wait_type, t.NormText--aggreate the duration per wait_type
 FROM  tbl_REQUESTS r
-       JOIN  BatchesData t
-       ON r.runtime between t.starttime AND t.endtime
-       AND r.session_id = t.Session
+JOIN  BatchesData t
+  ON r.runtime between t.starttime AND t.endtime
+  AND r.session_id = t.Session
 WHERE t.cpupercentofduration < 0.80               -- WHERE CPU is less than 80% of duration
-and task_state != 'running' AND task_state != 'runnable' 
+  AND task_state != 'running' AND task_state != 'runnable' 
 GROUP BY wait_type, NormText
 ORDER BY MaxWaitDuration DESC
 ```
@@ -184,7 +185,7 @@ SELECT a.[wait_type], (b.[wait_time_ms]-a.[wait_time_ms]) TotalWait_ms_AcrossAll
 	('cxpacket', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 
 	'SLEEP_TASK', 'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER', 'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP'
 	) 
-	then 'IGNORE' END AS Ignorable
+	THEN 'IGNORE' END AS Ignorable
 FROM  
 	(SELECT * FROM  tbl_OS_WAIT_STATS a WHERE a.runtime = @minruntime) AS a
 	inner JOIN  
@@ -196,8 +197,9 @@ ORDER BY TotalWait_ms_AcrossAllCPUs DESC
 ### Performance stats by app name
 ```sql
 SELECT sum(TotalDuration) Duration_ms, sum(TotalCPU) CPU_ms, sum(TotalReads) Reads, AppName 
-FROM   ReadTrace.tblBatchPartialAggs b inner JOIN 
-	  ReadTrace.tblUniqueAppNames a ON a.iID = b.AppNameID
+FROM   ReadTrace.tblBatchPartialAggs b 
+INNER JOIN ReadTrace.tblUniqueAppNames a 
+  ON a.iID = b.AppNameID
 GROUP BY AppName
 ORDER BY Duration_ms DESC
 ```
@@ -217,9 +219,13 @@ FROM
 	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  FROM  [tbl_SPINLOCKSTATS] WHERE runtime in (SELECT MIN(runtime) 
          FROM  tbl_spinlockstats) ) t1
 JOIN  
-	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  FROM  [tbl_SPINLOCKSTATS]  WHERE runtime in (SELECT MAX(runtime) 
-         FROM  tbl_spinlockstats) ) t2
-         ON t1.row = t2.row AND t1.[name]=t2.[name]
+	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  
+	 FROM  [tbl_SPINLOCKSTATS]  
+	 WHERE runtime in 
+	   (SELECT MAX(runtime) 
+        FROM  tbl_spinlockstats) ) AS  t2
+       ON t1.row = t2.row 
+	   AND t1.[name]=t2.[name]
 ORDER BY delta_spins DESC
 ```
 
@@ -228,8 +234,9 @@ ORDER BY delta_spins DESC
 Using SQL Nexus import two separate Pssdiag/SQL LogScout collections into two differenent databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
 
 ```sql
-SELECT SlowRun_AvgDuration, FastRun_AvgDuration, SlowRun_AvgDuration - FastRun_AvgDuration  SlowRunMinusFastRun_Delta_AvgDuration, SlowRun_AvgCPU, 
-FastRun_AvgCPU, SlowRun_AvgCPU - FastRun_AvgCPU SlowRunMinusFastRun_AvgCPU ,SlowRun_Executions, FastRun_Executions, NormText 
+SELECT SlowRun_AvgDuration, FastRun_AvgDuration, SlowRun_AvgDuration - FastRun_AvgDuration  SlowRunMinusFastRun_Delta_AvgDuration, 
+  SlowRun_AvgCPU, FastRun_AvgCPU, SlowRun_AvgCPU - FastRun_AvgCPU SlowRunMinusFastRun_AvgCPU ,SlowRun_Executions, 
+  FastRun_Executions, NormText 
 FROM  (
 	SELECT top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) SlowRun_Executions, 
 	  (sum(Duration)/1000)/COUNT(*) SlowRun_AvgDuration, sum(CPU)/count(*) SlowRun_AvgCPU 
@@ -346,7 +353,8 @@ SELECT @cpu_usedby_sql= SUM(cpu)/60000
 FROM  ReadTrace.tblBatches
 
 --What percentage of total CPU capacity was used by SQL Server
-SELECT convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) ) )*100 AS [CPU from Queries as Percent of Total CPU Capacity]
+SELECT convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) ) )*100 
+  AS [CPU from Queries as Percent of Total CPU Capacity]
 ```
 
 ### Calculate the cumulative CPU usage of the top 100 queries as percent of CPU capacity
@@ -368,7 +376,9 @@ DECLARE @top_cpu_qrs decimal(10,4)
 
 SELECT @top_cpu_qrs = SUM(cpu)/60000.00  
 FROM   
-(SELECT top 100  sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) Executions, (sum(Duration)/1000)/COUNT(*) AvgDuration, sum(CPU)/count(*) AvgCPU, substring(NormText, 1, 100) NormText 
+(SELECT top 100  sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, 
+  COUNT(*) Executions, (sum(Duration)/1000)/COUNT(*) AvgDuration, sum(CPU)/count(*) AvgCPU, 
+  substring(NormText, 1, 100) NormText 
 FROM  ReadTrace.tblBatches t 
 	JOIN  ReadTrace.tblUniqueBatches u
 	ON t.HashID = u.HashID
