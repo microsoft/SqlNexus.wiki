@@ -22,9 +22,8 @@ ORDER BY Duration_ms DESC
 ```
 ### Stats for a specific query (based on HashID pulled form above)
 
-Rep
+Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
 
-#top-50-queries-by-duration-aggregate-stats
 ```sql
 SELECT TOP 20000 b.Session, b.Duration/1000 Duration, 
 	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, b.starttime, 
@@ -63,7 +62,7 @@ END
 
 ### Find any waits on a bottleneck for a particular query (using the HashID of query)
 
-Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice
+Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
 
 ```sql
 SELECT runtime,ecid,blocking_session_id, task_state, wait_type, 
@@ -77,7 +76,7 @@ WHERE HashID = <hash_id>  -- change this value
 
 ### Find any waits for a particular query (using top 20 waits for a particular query)
 
-Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice
+Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
 
 ```sql
 SELECT runtime,ecid,blocking_session_id, task_state, wait_type,
@@ -117,6 +116,9 @@ ORDER BY occurrences DESC
 ```
 
 ### Counts per wait type
+
+How many occurrences of a particular wait type was encountered?
+
 ```sql
 SELECT count(*) occurrences, wait_type 
 FROM  tbl_REQUESTS r
@@ -125,6 +127,8 @@ GROUP BY wait_type
 ORDER BY occurrences Desc
 ```
 ### Find head blockers AND their queries
+
+
 ```sql
 SELECT runtime, head_blocker_session_id, head_blocker_proc_name,stmt_text AS head_blocker_stmt, 
        blocked_task_count, tot_wait_duration_ms AS blocked_total_wait_dur_ms, 
@@ -133,7 +137,10 @@ FROM  tbl_HEADBLOCKERSUMMARY
 ORDER BY runtime 
 ```
 
-### Find all blocked spids throughout entire PSSDIAG/SQLLogScout collection AND the queries they are running
+### Find all blocked sessions and queries
+
+Find blocked sessions throughout entire PSSDIAG/SQLLogScout collection and the queries they are running
+
 ```sql
 SELECT * 
 FROM  tbl_REQUESTS r 
@@ -146,7 +153,7 @@ ORDER BY r.rownum
 
 ### Find all the statements that belong to a single batch (if statement events were collected) 
 
-Please replace <BatchSeq> with a valid BatchSeq from ReadTrace.tblBatches. 
+Please replace <BatchSeq> with a valid BatchSeq from ReadTrace.tblBatches. You can find what query text corresponds to a batch by joining with ReadTrace.tblUniqueBatches and look at OrigText or NormText columns
 
 ```sql
 SELECT sum(cpu) CPU, SUM(Duration/1000.0) Duration , COUNT(*) Occurrences, ub.NormText
