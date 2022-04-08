@@ -82,7 +82,7 @@ SELECT count(*) occurrences, sum(r.wait_duration_ms) WaitDensity_ms, r.wait_type
      q.procname, q.stmt_text 
 FROM  tbl_REQUESTS r
      JOIN  tbl_notableactivequeries q
-     on r.session_id = q.session_id
+     ON r.session_id = q.session_id
      AND r.runtime = q.runtime
 WHERE wait_type IS NOT NULL 
      AND wait_type NOT IN ('SP_SERVER_DIAGNOSTICS_SLEEP', 'backupio', 'BROKER_RECEIVE_WAITFOR')
@@ -157,13 +157,13 @@ as
 (
 	SELECT Session, starttime, endtime, b.hashid, cpu,duration, (CPU/Duration)/1000 CpuPercentOfDuration, NormText
 	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
-	           on b.HashID = ub.HashID
+	           ON b.HashID = ub.HashID
 	WHERE duration !=0
 )
 SELECT top 100 MAX(wait_duration_ms) MaxWaitDuration, r.wait_type, t.NormText--aggreate the duration per wait_type
 FROM  tbl_REQUESTS r
        JOIN  BatchesData t
-       on r.runtime between t.starttime AND t.endtime
+       ON r.runtime between t.starttime AND t.endtime
        AND r.session_id = t.Session
 WHERE t.cpupercentofduration < 0.80               -- WHERE CPU is less than 80% of duration
 and task_state != 'running' AND task_state != 'runnable' 
@@ -189,7 +189,7 @@ FROM
 	(SELECT * FROM  tbl_OS_WAIT_STATS a WHERE a.runtime = @minruntime) AS a
 	inner JOIN  
 	(SELECT * FROM  tbl_OS_WAIT_STATS b WHERE b.runtime =@maxruntime) AS b
-on a.[wait_type] = b.[wait_type]
+ON a.[wait_type] = b.[wait_type]
 ORDER BY TotalWait_ms_AcrossAllCPUs DESC
 ```
 
@@ -197,7 +197,7 @@ ORDER BY TotalWait_ms_AcrossAllCPUs DESC
 ```sql
 SELECT sum(TotalDuration) Duration_ms, sum(TotalCPU) CPU_ms, sum(TotalReads) Reads, AppName 
 FROM   ReadTrace.tblBatchPartialAggs b inner JOIN 
-	  ReadTrace.tblUniqueAppNames a on a.iID = b.AppNameID
+	  ReadTrace.tblUniqueAppNames a ON a.iID = b.AppNameID
 GROUP BY AppName
 ORDER BY Duration_ms DESC
 ```
@@ -219,11 +219,11 @@ FROM
 JOIN  
 	(SELECT row_number () over ( partition by [name]  ORDER BY    runtime) row, *  FROM  [tbl_SPINLOCKSTATS]  WHERE runtime in (SELECT MAX(runtime) 
          FROM  tbl_spinlockstats) ) t2
-         on t1.row = t2.row AND t1.[name]=t2.[name]
+         ON t1.row = t2.row AND t1.[name]=t2.[name]
 ORDER BY delta_spins DESC
 ```
 
-### Performance Comparison between two log collecitons (Slow and Fast for example). 
+### Performance Comparison between two log collections (Slow and Fast for example). 
 
 Using SQL Nexus import two separate Pssdiag/SQL LogScout collections into two differenent databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
 
@@ -321,7 +321,7 @@ JOIN
 	GROUP BY u.NormText, t.HashID
 	ORDER BY Duration DESC
 ) fast
-on slow.hashid = fast.hashid
+ON slow.hashid = fast.hashid
 ORDER BY SlowRunMinusFastRun_Delta_AvgDuration asc
 ```
 ### CPU used by SQL Server queries as percentage of total CPU capacity
@@ -329,7 +329,7 @@ ORDER BY SlowRunMinusFastRun_Delta_AvgDuration asc
 ```sql
 DECLARE @collection_dur int, @cpu_count int, @cpu_usedby_sql decimal(10,4)
 
---calculate the total colleciton duration
+--calculate the total collection duration
 SELECT @collection_dur = DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime)) 
 FROM  ReadTrace.tblBatches tb
 
@@ -348,7 +348,7 @@ SELECT convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) )
 ```sql
 DECLARE @collection_dur1 int, @cpu_count1 int
 
---calculate the total colleciton duration
+--calculate the total collection duration
 SELECT @collection_dur1 = DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime)) 
 FROM  ReadTrace.tblBatches tb
 
@@ -378,7 +378,7 @@ SELECT convert (decimal(10,4), (@top_cpu_qrs/(@cpu_count1 * @collection_dur1) ) 
 Replace <stmt_seq> with a value you pulled from ReadTrace.tblStatements
 
 ```sql
-select a.[StmtSeq]
+SELECT a.[StmtSeq]
       ,b.[EstimateRows]
       ,ROUND(b.[Rows]/(b.[Executes]+0.000000000001),3) AS [RowsPerExec]
       ,b.[Rows]
@@ -402,8 +402,8 @@ select a.[StmtSeq]
       ,c.[Parallel]
       ,b.[EstimateExecutes]
 FROM  readtrace.tblPlans a 
-JOIN  readtrace.tblPlanRows b on a.seq = b.seq
-JOIN  readtrace.tblUniquePlanRows c on a.PlanHashId = c.PlanHashId AND b.RowOrder = c.RowOrder
+JOIN  readtrace.tblPlanRows b ON a.seq = b.seq
+JOIN  readtrace.tblUniquePlanRows c ON a.PlanHashId = c.PlanHashId AND b.RowOrder = c.RowOrder
 WHERE a.stmtseq = <stmt_seq>
 ORDER BY b.roworder asc
 
