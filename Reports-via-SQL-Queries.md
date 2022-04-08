@@ -231,93 +231,97 @@ Using SQL Nexus import two separate Pssdiag/SQL LogScout collections into two di
 SELECT SlowRun_AvgDuration, FastRun_AvgDuration, SlowRun_AvgDuration - FastRun_AvgDuration  SlowRunMinusFastRun_Delta_AvgDuration, SlowRun_AvgCPU, 
 FastRun_AvgCPU, SlowRun_AvgCPU - FastRun_AvgCPU SlowRunMinusFastRun_AvgCPU ,SlowRun_Executions, FastRun_Executions, NormText 
 FROM  (
-	SELECT top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) SlowRun_Executions, (sum(Duration)/1000)/COUNT(*) SlowRun_AvgDuration, sum(CPU)/count(*) SlowRun_AvgCPU /*, substring(NormText, 1, 120) NormText*/ , t.HashID
+	SELECT top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) SlowRun_Executions, 
+	  (sum(Duration)/1000)/COUNT(*) SlowRun_AvgDuration, sum(CPU)/count(*) SlowRun_AvgCPU 
+	  /*, substring(NormText, 1, 120) NormText*/ , t.HashID
 	FROM  [DB_MO_Slow].ReadTrace.tblBatches t 
 	JOIN  [DB_MO_Slow].ReadTrace.tblUniqueBatches u
-	ON t.HashID = u.HashID
+	  ON t.HashID = u.HashID
 	WHERE u.normtext not like '%SP_MSFOREACHDB%' 
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
-	AND u.NormText not like '%repl%'
-	AND u.NormText not like '%distribution%'
-	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
-	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
-	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
-	AND u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
-	AND u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
-	AND u.NormText not like '%SP_HELPDB%'
-	AND u.NormText not like '%SP_DIAG_TRACE_FLAG%'
-	AND u.NormText not like 'MASTER.DBO.XP_MSVER%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
-	AND u.NormText not like '%DBCC SQLPERF%'
-	AND u.NormText not like '%XP_MSVER%'
-	AND u.NormText not like '%DBCC TRACESTATUS%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
-	AND u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
-	AND u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
-	AND u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
-	AND u.NormText not like '%PRINT {STR}%'
-	AND u.normtext not like '%SP_GET_DISTRIBUTOR%'
-	AND u.normtext not like '%MSGETVERSION%'
-	AND u.normtext not like '%SP_GET_DTSPACKAGE%'
-	AND u.normtext not like '%BACKUPSET%'
-	AND u.NormText not like '%#MSDBFILELIST%'
-	AND u.normtext not like '%SYSALTFILES%'
-	AND u.normtext not like '%SYSDATABASES%'
-	AND u.NormText not like '%SP_MSSQLDMO%'
-	AND u.NormText not like '%CREATE TABLE #ERRORLOG%'
-	AND u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
-	AND u.normtext not like '%SYSCURCONFIGS%'
-	AND u.normtext not like '%SP_PERF_STATS%'
-	AND u.normtext not like '%FN_TRACE_GETINFO%'
-	AND u.normtext not like '%##MAXNAMEWIDTH%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
+	  AND u.NormText not like '%repl%'
+	  AND u.NormText not like '%distribution%'
+	  AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
+	  AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
+	  AND u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
+	  AND u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
+	  AND u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
+	  AND u.NormText not like '%SP_HELPDB%'
+	  AND u.NormText not like '%SP_DIAG_TRACE_FLAG%'
+	  AND u.NormText not like 'MASTER.DBO.XP_MSVER%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
+	  AND u.NormText not like '%DBCC SQLPERF%'
+	  AND u.NormText not like '%XP_MSVER%'
+	  AND u.NormText not like '%DBCC TRACESTATUS%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
+	  AND u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
+	  AND u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
+	  AND u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
+	  AND u.NormText not like '%PRINT {STR}%'
+	  AND u.normtext not like '%SP_GET_DISTRIBUTOR%'
+	  AND u.normtext not like '%MSGETVERSION%'
+	  AND u.normtext not like '%SP_GET_DTSPACKAGE%'
+	  AND u.normtext not like '%BACKUPSET%'
+	  AND u.NormText not like '%#MSDBFILELIST%'
+	  AND u.normtext not like '%SYSALTFILES%'
+	  AND u.normtext not like '%SYSDATABASES%'
+	  AND u.NormText not like '%SP_MSSQLDMO%'
+	  AND u.NormText not like '%CREATE TABLE #ERRORLOG%'
+	  AND u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
+	  AND u.normtext not like '%SYSCURCONFIGS%'
+	  AND u.normtext not like '%SP_PERF_STATS%'
+	  AND u.normtext not like '%FN_TRACE_GETINFO%'
+	  AND u.normtext not like '%##MAXNAMEWIDTH%'
 	GROUP BY u.NormText, t.HashID
 	ORDER BY duration DESC
 ) slow 
 JOIN 
 (
-	SELECT top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) FastRun_Executions, (sum(Duration)/1000)/COUNT(*) FastRun_AvgDuration, sum(CPU)/count(*) FastRun_AvgCPU, substring(NormText, 1, 120) NormText , t.HashID
+	SELECT top 100 sum(Duration)/1000 Duration, SUM(CPU) CPU, sum(Reads) Reads, COUNT(*) FastRun_Executions, 
+	  (sum(Duration)/1000)/COUNT(*) FastRun_AvgDuration, sum(CPU)/count(*) FastRun_AvgCPU, 
+      substring(NormText, 1, 120) NormText , t.HashID
 	FROM  [DB_MO_Fast].ReadTrace.tblBatches t 
 	JOIN  [DB_MO_Fast].ReadTrace.tblUniqueBatches u
-	ON t.HashID = u.HashID
+	  ON t.HashID = u.HashID
 	WHERE u.normtext not like '%SP_MSFOREACHDB%' 
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
-	AND u.NormText not like '%repl%'
-	AND u.NormText not like '%distribution%'
-	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
-	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
-	AND u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
-	AND u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
-	AND u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
-	AND u.NormText not like '%SP_HELPDB%'
-	AND u.NormText not like '%SP_DIAG_TRACE_FLAG%'
-	AND u.NormText not like 'MASTER.DBO.XP_MSVER%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
-	AND u.NormText not like '%DBCC SQLPERF%'
-	AND u.NormText not like '%XP_MSVER%'
-	AND u.NormText not like '%DBCC TRACESTATUS%'
-	AND u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
-	AND u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
-	AND u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
-	AND u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
-	AND u.NormText not like '%PRINT {STR}%'
-	AND u.normtext not like '%SP_GET_DISTRIBUTOR%'
-	AND u.normtext not like '%MSGETVERSION%'
-	AND u.normtext not like '%SP_GET_DTSPACKAGE%'
-	AND u.normtext not like '%BACKUPSET%'
-	AND u.NormText not like '%#MSDBFILELIST%'
-	AND u.normtext not like '%SYSALTFILES%'
-	AND u.normtext not like '%SYSDATABASES%'
-	AND u.NormText not like '%SP_MSSQLDMO%'
-	AND u.NormText not like '%CREATE TABLE #ERRORLOG%'
-	AND u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
-	AND u.normtext not like '%SYSCURCONFIGS%'
-	AND u.normtext not like '%SP_PERF_STATS%'
-	AND u.normtext not like '%FN_TRACE_GETINFO%'
-	AND u.normtext not like '%##MAXNAMEWIDTH%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SQLDIAG%' 
+	  AND u.NormText not like '%repl%'
+	  AND u.NormText not like '%distribution%'
+	  AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_LOG_JOBHISTORY%'
+	  AND u.NormText not like 'EXECUTE MSDB.DBO.SP_SQLAGENT_GET_PERF_COUNTERS%'
+	  AND u.NormText not like 'EXECUTE MSDB.DBO.SP_HELP_JOBSTEP%'
+	  AND u.NormText not like 'DECLARE @DBNAME SYSNAME DECLARE @CMD NVARCHAR({##}) DECLARE DB_CURSOR CURSOR FOR SELECT NAME FROM MASTER.DBO.SYSDATABASES %'
+	  AND u.NormText not like 'PRINT {STR} PRINT {STR} SELECT LEFT (NAME, {##}) AS NAME, DBID, CMPTLEVEL, CONVERT (INT, (SELECT SUM (CONVERT (BIGINT%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_TRACE%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_SET_BLK_THRESHOLD09%'
+	  AND u.NormText not like '%SP_HELPDB%'
+	  AND u.NormText not like '%SP_DIAG_TRACE_FLAG%'
+	  AND u.NormText not like 'MASTER.DBO.XP_MSVER%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_CODE_RUNNER%'
+	  AND u.NormText not like '%DBCC SQLPERF%'
+	  AND u.NormText not like '%XP_MSVER%'
+	  AND u.NormText not like '%DBCC TRACESTATUS%'
+	  AND u.NormText not like 'EXEC TEMPDB.DBO.SP_BLOCKER_PSS%'
+	  AND u.NormText not like 'USE MASTER;DECLARE @ISREADONLY AS INT; SELECT @ISREADONLY = COUNT(*) FROM SYSDATABASES AS DATABASES%'
+	  AND u.NormText not like '%TEMPDB.DBO.TRACEFLAGORIGINALSTATUS%'
+	  AND u.NormText not like 'SELECT VALUE FROM MASTER.DBO.SYSCONFIGURES WHERE CONFIG%'
+	  AND u.NormText not like '%PRINT {STR}%'
+	  AND u.normtext not like '%SP_GET_DISTRIBUTOR%'
+	  AND u.normtext not like '%MSGETVERSION%'
+	  AND u.normtext not like '%SP_GET_DTSPACKAGE%'
+	  AND u.normtext not like '%BACKUPSET%'
+	  AND u.NormText not like '%#MSDBFILELIST%'
+	  AND u.normtext not like '%SYSALTFILES%'
+	  AND u.normtext not like '%SYSDATABASES%'
+	  AND u.NormText not like '%SP_MSSQLDMO%'
+	  AND u.NormText not like '%CREATE TABLE #ERRORLOG%'
+	  AND u.normtext not like '%HASMEMORYSCRIBBLERISSUE%'
+	  AND u.normtext not like '%SYSCURCONFIGS%'
+	  AND u.normtext not like '%SP_PERF_STATS%'
+	  AND u.normtext not like '%FN_TRACE_GETINFO%'
+	  AND u.normtext not like '%##MAXNAMEWIDTH%'
 	GROUP BY u.NormText, t.HashID
 	ORDER BY Duration DESC
 ) fast
@@ -334,13 +338,15 @@ SELECT @collection_dur = DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime))
 FROM  ReadTrace.tblBatches tb
 
 --get the count of CPUs
-SELECT @cpu_count = cpu_count FROM  tbl_SYSINFO
+SELECT @cpu_count = cpu_count 
+FROM  tbl_SYSINFO
 
 --calculate the total CPU used by SQL Server in all completed batches
-SELECT @cpu_usedby_sql= SUM(cpu)/60000  FROM  ReadTrace.tblBatches
+SELECT @cpu_usedby_sql= SUM(cpu)/60000  
+FROM  ReadTrace.tblBatches
 
 --What percentage of total CPU capacity was used by SQL Server
-SELECT convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
+SELECT convert (decimal(10,4), (@cpu_usedby_sql/(@cpu_count * @collection_dur) ) )*100 AS [CPU from Queries as Percent of Total CPU Capacity]
 ```
 
 ### Calculate the cumulative CPU usage of the top 100 queries as percent of CPU capacity
@@ -353,7 +359,8 @@ SELECT @collection_dur1 = DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime))
 FROM  ReadTrace.tblBatches tb
 
 --get the count of CPUs
-SELECT @cpu_count1 = cpu_count FROM  tbl_SYSINFO
+SELECT @cpu_count1 = cpu_count 
+FROM  tbl_SYSINFO
 
 
 --calculate CPU used by top X queries
