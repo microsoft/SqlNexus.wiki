@@ -6,10 +6,10 @@ This page provides queries that you can run directly against the SQL Nexus datab
 
 Below are the most common troubleshooting queries you can use in analyzing the SQL Nexus data:
 
-### Top 50 queries by duration (aggregate stats)
+### Top 50 longest-running queries by duration (aggregate stats)
 
 ```sql
-SELECT top 50 sum(b.Duration)/1000 Duration_ms, SUM(b.    CPU) CPU_ms, 
+SELECT TOP 50 sum(b.Duration)/1000 Duration_ms, SUM(b.    CPU) CPU_ms, 
 	sum(b.Duration)/1000 - sum(b.CPU) WaitTime_ms, convert(decimal(8,2),
 	(((sum(b.duration)/1000.00) - sum(b.cpu))/(SUM(b.duration)/1000))*100) waitpercentage, 
 	sum(b.Reads) Reads, COUNT(*) Executions, (sum(b.Duration)/1000)/COUNT(*) AvgDuration, 
@@ -22,20 +22,28 @@ ORDER BY Duration_ms DESC
 ```
 ### Stats for a specific query (based on HashID pulled form above)
 
+Rep
+
+#top-50-queries-by-duration-aggregate-stats
 ```sql
-SELECT top 20000 b.Session, b.Duration/1000 Duration, 
+SELECT TOP 20000 b.Session, b.Duration/1000 Duration, 
 	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, b.starttime, 
 	b.endtime,   substring(u.OrigText, 1, 1000) OrigText, batchseq 
 FROM  ReadTrace.tblBatches b
 JOIN  ReadTrace.tblUniqueBatches u
   ON b.HashID = u.HashID
 JOIN  ReadTrace.tblConnections c
-  ON b.ConnSeq = c.ConnSeq AND b.session = c.session 
+  ON b.ConnSeq = c.ConnSeq 
+  AND b.session = c.session 
 WHERE b.HashID = <hash_id> 
 ORDER BY duration DESC
 ```
 
 ### What is the overall Pssdiag/SQLLogScout data collection time - in traces
+
+
+Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
+
 
 ```sql
 SELECT MIN(tb.StartTime) AS CollectionStartTime, 
@@ -46,8 +54,11 @@ FROM ReadTrace.tblBatches tb
 
 ### Get the overall waits on server (Bottleneck Analysis)
 ```sql
-IF OBJECT_ID ('DataSet_WaitStats_WaitStatsTop5Categories') IS NOT NULL AND OBJECT_ID ('tbl_OS_WAIT_STATS') IS NOT NULL
-   EXEC DataSet_WaitStats_WaitStatsTop5Categories 
+IF OBJECT_ID ('DataSet_WaitStats_WaitStatsTop5Categories') IS NOT NULL 
+  AND OBJECT_ID ('tbl_OS_WAIT_STATS') IS NOT NULL
+BEGIN
+   EXEC DataSet_WaitStats_WaitStatsTop5Categories
+END
 ```
 
 ### Find any waits on a bottleneck for a particular query (using the HashID of query)
@@ -135,14 +146,14 @@ ORDER BY r.rownum
 
 ### Find all the statements that belong to a single batch (if statement events were collected) 
 
-Please replace <BatchSeq ID> with a valid BatchSeq from ReadTrace.tblBatches
+Please replace <BatchSeq> with a valid BatchSeq from ReadTrace.tblBatches. 
 
 ```sql
 SELECT sum(cpu) CPU, SUM(Duration/1000.0) Duration , COUNT(*) Occurrences, ub.NormText
 FROM  ReadTrace.tblStatements b 
 JOIN  ReadTrace.tblUniqueStatements ub
 	ON b.HashID = ub.HashID
-WHERE b.BatchSeq = <BatchSeq ID> 
+WHERE b.BatchSeq = <BatchSeq> 
 GROUP BY NormText
 ORDER BY Duration Desc
 ```
