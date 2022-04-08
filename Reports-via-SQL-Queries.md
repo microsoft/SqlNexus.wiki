@@ -324,7 +324,7 @@ JOIN
 on slow.hashid = fast.hashid
 ORDER BY SlowRunMinusFastRun_Delta_AvgDuration asc
 ```
-### CPU used by SQL Server queries AS percentage of total CPU capacity
+### CPU used by SQL Server queries as percentage of total CPU capacity
 
 ```sql
 DECLARE @collection_dur int, @cpu_count int, @cpu_usedby_sql decimal(10,4)
@@ -373,7 +373,10 @@ SELECT @top_cpu_qrs CPU_in_minutes
 SELECT convert (decimal(10,4), (@top_cpu_qrs/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
 
-### Pulling query plans FROM  PSSDIAG - if captured - for a particular 
+### Pulling query plan from Pssdiag/SQLLogScout (if captured) for a specific statement
+
+Replace <stmt_seq> with a value you pulled from ReadTrace.tblStatements
+
 ```sql
 select a.[StmtSeq]
       ,b.[EstimateRows]
@@ -401,7 +404,7 @@ select a.[StmtSeq]
 FROM  readtrace.tblPlans a 
 JOIN  readtrace.tblPlanRows b on a.seq = b.seq
 JOIN  readtrace.tblUniquePlanRows c on a.PlanHashId = c.PlanHashId AND b.RowOrder = c.RowOrder
-WHERE a.stmtseq = 4901976
+WHERE a.stmtseq = <stmt_seq>
 ORDER BY b.roworder asc
 
 --Transforming XML Plan to Legacy
