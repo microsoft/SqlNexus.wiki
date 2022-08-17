@@ -14,7 +14,7 @@ You can use the following **[PoweShell script](https://github.com/microsoft/SqlN
    `powershell -File SetupSQLNexusPrereq.ps1`
 
 ## Installation Steps ##
-1. Download the latest binary files from [Releases](https://github.com/microsoft/SqlNexus/releases/tag/6.0.0.8)
+1. Download the latest binary files from [Releases](https://github.com/microsoft/SqlNexus/releases/)
 2. Unzip the file to a local directory
 3. Run **sqlnexus.exe** to start SQL Nexus
 
