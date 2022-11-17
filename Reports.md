@@ -92,10 +92,10 @@ As we know that how pssdiag or SQLLogScout data can be [imported in SQL database
 For Example below is a sample query to pull the record for min/max/avg values for perfmon counters from SQLNexus database.
 
 ```sql
-    select objectname,countername,instancename,min(countervalue) as 'MIN',max(countervalue) as 'MAX',avg(countervalue) as 'AVG' from Counterdetails a
-    inner join CounterData b on a.counterid = b.counterid
-    group by objectname, countername, instancename
-    order by objectname, countername, instancename
+    SELECT objectname, countername, instancename, MIN(countervalue) AS 'MIN', MAX(countervalue) AS 'MAX', AVG(countervalue) AS 'AVG' FROM Counterdetails a
+    INNER JOIN CounterData b ON a.counterid = b.counterid
+    GROUP BY objectname, countername, instancename
+    ORDER BY objectname, countername, instancename
 ```
 Output will be looks like below screenshot:
 
@@ -106,10 +106,10 @@ This can help narrow down issue most of the time. Sometimes you do want to see t
 Let's run the following query in grid mode in SSMS.
 
 ```sql
-select objectname, countername, instancename, CounterDateTime, CounterValue 
-from Counterdetails a
-inner join CounterData b on a.counterid = b.counterid
-order by objectname, countername, instancename, a.counterid, recordindex
+SELECT objectname, countername, instancename, CounterDateTime, CounterValue 
+FROM Counterdetails a
+INNER JOIN CounterData b ON a.counterid = b.counterid
+ORDER BY objectname, countername, instancename, a.counterid, recordindex
 ```
 
 Now save the results of the above query output as a CSV file. Add a header to CSV for better preserve understanding of the column.
