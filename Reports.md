@@ -97,7 +97,7 @@ For Example below is a sample query to pull the record for min/max/avg values fo
     group by objectname, countername, instancename
     order by objectname, countername, instancename
 ```
-Output looks like this.
+Output will be looks like below screenshot:
 
 [[/Images/output1.png]]
 
