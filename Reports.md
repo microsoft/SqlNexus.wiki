@@ -89,10 +89,11 @@ This report charts spinlock statistics such as delta spins and backoffs. It also
 
 As we know that how pssdiag or SQLLogScout data can be [imported in SQL database](https://github.com/microsoft/SqlNexus/wiki/How-to-use-SQL-Nexus#importing-data-and-analyzing), and the reports can be viewed in SQL Nexus tool but here we will generate the report using excel.
 
-For Example below is a sample query to pull the record for min/max/avg values for perfmon counters from SQLNexus database.
+For example below is a sample query to pull the record for min/max/avg values for perfmon counters from SQLNexus database.
 
 ```sql
-    SELECT objectname, countername, instancename, MIN(countervalue) AS 'MIN', MAX(countervalue) AS 'MAX', AVG(countervalue) AS 'AVG' FROM Counterdetails a
+    SELECT objectname, countername, instancename, MIN(countervalue) AS 'MIN', 
+    MAX(countervalue) AS 'MAX', AVG(countervalue) AS 'AVG' FROM Counterdetails a
     INNER JOIN CounterData b ON a.counterid = b.counterid
     GROUP BY objectname, countername, instancename
     ORDER BY objectname, countername, instancename
