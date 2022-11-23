@@ -93,7 +93,7 @@ For example below is a sample query to pull the record for min/max/avg values fo
 
 ```sql
     SELECT objectname, countername, instancename, MIN(countervalue) AS 'MIN', 
-    MAX(countervalue) AS 'MAX', AVG(countervalue) AS 'AVG' FROM Counterdetails a
+        MAX(countervalue) AS 'MAX', AVG(countervalue) AS 'AVG' FROM Counterdetails a
     INNER JOIN CounterData b ON a.counterid = b.counterid
     GROUP BY objectname, countername, instancename
     ORDER BY objectname, countername, instancename
