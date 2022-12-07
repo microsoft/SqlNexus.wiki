@@ -9,11 +9,16 @@ Below are the most common troubleshooting queries you can use in analyzing the S
 ### Top 50 longest-running queries by duration (aggregate stats)
 
 ```sql
-SELECT TOP 50 sum(b.Duration)/1000 Duration_ms, SUM(b.CPU) CPU_ms, 
-	sum(b.Duration)/1000 - sum(b.CPU) WaitTime_ms, convert(decimal(8,2),
-	(((sum(b.duration)/1000.00) - sum(b.cpu))/(SUM(b.duration)/1000))*100) waitpercentage, 
-	sum(b.Reads) Reads, COUNT(*) Executions, (sum(b.Duration)/1000)/COUNT(*) AvgDuration, 
-	sum(b.CPU)/count(*) AvgCPU, substring(ub.NormText, 1, 100) NormText , b.HashID
+SELECT TOP 50 SUM(b.Duration)/1000 Duration_ms, 
+		SUM(b.CPU) CPU_ms, 
+		SUM(b.Duration)/1000 - SUM(b.CPU) WaitTime_ms, 
+		CONVERT(decimal(8,2),	(((SUM(b.Duration)/1000.00) - SUM(b.cpu))/(CASE WHEN SUM(b.Duration)/1000 = 0 THEN 1 ELSE SUM(b.Duration)/1000 END )))*100 WaitPercentage, 
+		SUM(b.Reads) Reads, 
+		COUNT(*) Executions, 
+		(SUM(b.Duration)/1000)/ (CASE WHEN COUNT(*) = 0 THEN 1 ELSE COUNT(*) END) AvgDuration, 
+		SUM(b.CPU)/COUNT(*) AvgCPU, 
+		SUBSTRING(ub.NormText, 1, 100) NormText, 
+		b.HashID
 FROM  ReadTrace.tblBatches b 
 JOIN  ReadTrace.tblUniqueBatches ub
   ON b.HashID = ub.HashID
