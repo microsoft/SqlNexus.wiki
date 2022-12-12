@@ -596,3 +596,20 @@ WHERE te.name = 'Exception'
                                  ,2714   -- Object already exists
              )      
 ```
+
+### Missing Indexes on the system 
+
+These are missing index since the start of SQL Server
+
+```sql
+IF OBJECT_ID ('tbl_MissingIndexes') IS NOT NULL
+BEGIN
+	DECLARE @max_datetime DATETIME
+	SELECT @max_datetime = MAX(runtime) FROM tbl_MissingIndexes
+
+	SELECT TOP 30 create_index_statement, improvement_measure, user_seeks, user_scans, runtime, object_id 
+	FROM tbl_MissingIndexes
+	WHERE runtime = @max_datetime
+	ORDER BY improvement_measure DESC
+END
+```
