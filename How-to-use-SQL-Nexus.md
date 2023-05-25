@@ -1,12 +1,13 @@
 ## Steps 1-2-3
 
 1. **Install**  SQL Nexus and RML Utilities
-2. **Collect**  perf data from your SQL Server 2005/2008/2008R2/2012/2014 instance using  [pssdiag](https://github.com/microsoft/diagmanager).
+2. **Collect**  perf data from your SQL Server 2005/2008/2008R2/2012/2014/2016/2017/2019/2022 instance using [SQL LogScout](thub.com/microsoft/sql_logscout) or [PSSDIAG](https://github.com/microsoft/diagmanager).
 3. **Import**  and analyze the data using SQL Nexus
 
 ## Installation
 
-1. Use this  [SQL Nexus Introductory Video](https://www.youtube.com/watch?v=qaQurLqrBJU) to install
+- Get the latest version for SQL Nexus on https://github.com/microsoft/SqlNexus/releases
+
 
 ## Collecting data
 
