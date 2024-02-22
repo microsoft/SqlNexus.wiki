@@ -5,6 +5,7 @@ Welcome to the SqlNexus wiki!
 1. [[Installation]]
 1. [[Reports]]
 1. [[Reports via SQL Queries]]
+1. [[App log]]
 1. [[How to Videos]]
 1. [Frequently asked questions(FAQ)](https://github.com/Microsoft/SqlNexus/wiki/FAQ)
 1. [Sqldiag data collection templates including performance scripts](https://github.com/Microsoft/SqlNexus/wiki/Data-Collection-Templates)
