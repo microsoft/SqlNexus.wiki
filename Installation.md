@@ -1,5 +1,11 @@
 ## Requirements
-The following must be installed for this version of SQL Nexus to function properly  
+### For **SQL Nexus version 7.24.02.18** and later, the following must be installed for SQL Nexus to function properly:  
+* [RML Utilities](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
+* [.NET Framework](https://dotnet.microsoft.com/en-us/download/dotnet-framework) (version 4.8 is required)
+* An instance of SQL Server 2016 or above to import data. It does not need to be on the same machine where you run SQL Nexus
+
+
+### For SQL Nexus version 7.23.06.06 or earlier to function properly, the following must be installed:
 * [CLR Types](https://download.microsoft.com/download/B/1/7/B1783FE9-717B-4F78-A39A-A2E27E3D679D/ENU/x64/SQLSysClrTypes.msi)
 * [Report Viewer](https://download.microsoft.com/download/B/1/7/B1783FE9-717B-4F78-A39A-A2E27E3D679D/ENU/x86/ReportViewer.msi)
 * [RML Utilities](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
