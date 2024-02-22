@@ -4,7 +4,7 @@ To locate the log:
 1. Using Windows Explorer or Command Prompt navigate to **%temp%** folder
 
    ```Command Prompt
-   C:\> cd %temp%/
+   C:\> cd %temp%
    ```
 
 1. Open the file **sqlnexus.00x.log**, where X is a number
