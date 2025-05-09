@@ -1,7 +1,7 @@
 Welcome to the SqlNexus wiki!
 
 1. [[How to use SQL Nexus]]
-1. [[How to use SQL Nexus to import Linux PSSDIAG (coming soon...)]]
+1. [[How to use SQL Nexus to import Linux PSSDIAG]]
 1. [[Installation]]
 1. [[Reports]]
 1. [[Reports via SQL Queries]]
