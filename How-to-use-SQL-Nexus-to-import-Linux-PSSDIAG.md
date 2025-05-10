@@ -1,4 +1,4 @@
-* Once you have downloaded (and extracted if .tar file) your \output from [Pssdiag for SQL Server on Linux](https://github.com/microsoft/DiagManager/wiki/Run-PSSDiag-for-SQL-Server-on-Linux) collection, you must copy the **pssdiag_collector.conf** and **pssdiag_importer.conf** files into that same \output folder
+* Once you have downloaded (and extracted if .tar file) your \output from [Pssdiag for SQL Server on Linux](https://github.com/microsoft/DiagManager/wiki/Run-PSSDiag-for-SQL-Server-on-Linux) collection, make sure that the **pssdiag_collector.conf** and **pssdiag_importer.conf** files are available in the \output folder
 * To import SQL Server Linux performance data collected via [Pssdiag for SQL Server on Linux](https://github.com/microsoft/DiagManager/wiki/Run-PSSDiag-for-SQL-Server-on-Linux#downloading-and-executing-pssdiag), use the regular process to point SQL Nexus to the output folder and run the import - see https://github.com/microsoft/SqlNexus/wiki/How-to-use-SQL-Nexus#importing-data-and-analyzing
 
 
