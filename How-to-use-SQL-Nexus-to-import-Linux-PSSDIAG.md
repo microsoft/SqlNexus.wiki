@@ -10,8 +10,9 @@
 
   ![image](https://github.com/user-attachments/assets/d43963da-71fe-4663-a21d-5840dbba9b6e)
 
-  also, you will find merge of all the BLG files into single file, under \output\Single_BLG
-  
-  ![image](https://github.com/user-attachments/assets/de5f39e4-4f20-4357-8e36-947e30940b2c)
+  Also, you will find merger BLG file for all the counter files under \output\Single_BLG
+    
+  ![image](https://github.com/user-attachments/assets/af445472-2d3b-431c-8aed-03a7d47bb043)
+
 
 
