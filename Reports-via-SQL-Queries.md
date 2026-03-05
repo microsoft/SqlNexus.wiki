@@ -258,6 +258,8 @@ ORDER BY Duration_ms DESC
 
 ### Find any I/O delays on SQL Server machine
 
+**AvgDiskSecPerTransfer**: Any values that show up here are greater than 20 ms per I/O and could indicate issues with an overwhelmed I/O subsystem on the one hand, or filter drivers on another, or a misconfigured storage system (or driver issues) when I/O isn't overwhelmed. See [Troubleshoot slow SQL Server performance caused by I/O issues methodology](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/troubleshoot-sql-io-performance?branch=main)
+
 ```sql
 DECLARE @IO_threshold DECIMAL(12, 3);
 SET @IO_threshold = 0.020;
