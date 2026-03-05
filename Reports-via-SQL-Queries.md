@@ -496,13 +496,98 @@ WHERE Database_Name = 'YourDBName'
 ### SQL CPU Usage on the system
 
 ```sql
-SELECT EventTime, system_idle_cpu, sql_cpu_utilization
-FROM tbl_SQL_CPU_HEALTH cpu1
-ORDER BY EventTime
-```
 
-> [Note!] 
-> Be aware that in some cases this data may not be accurate AS it is being sourced FROM  sys.dm_os_ring_buffers. The DMVs has been deprecated AND sometimes not reporting correct results for CPU FROM  SQL Server.
+-- this ANSI setting is to allow WHERE value = NULL type of syntax in case @inst_index is NULL
+SET ANSI_NULLS OFF;
+
+IF (
+       (OBJECT_ID('dbo.tbl_ServerProperties') IS NOT NULL)
+       AND (OBJECT_ID('dbo.CounterData') IS NOT NULL)
+   )
+BEGIN
+    DECLARE @process_id INT = 0,
+            @cpu_count INT,
+            @inst_name VARCHAR(64),
+            @inst_index INT;
+
+    SELECT @process_id = sp.PropertyValue
+    FROM dbo.tbl_ServerProperties sp
+    WHERE sp.PropertyName = 'ProcessID';
+
+
+    SELECT @cpu_count = CASE
+                            WHEN sp.PropertyValue = 0 THEN
+                                1
+                            ELSE
+                                sp.PropertyValue
+                        END
+    FROM dbo.tbl_ServerProperties sp
+    WHERE sp.PropertyName = 'cpu_count';
+
+    --get processID of SQL assumes that the instance was not restarted during data collection and preserved its PID
+
+    SELECT TOP 1
+           @inst_name = cdet.InstanceName,
+           @inst_index = cdet.InstanceIndex
+    FROM dbo.CounterData ctr
+        JOIN dbo.CounterDetails cdet
+            ON ctr.CounterID = cdet.CounterID
+    WHERE cdet.ObjectName = 'Process'
+          AND cdet.CounterName LIKE 'ID Process'
+          AND cdet.InstanceName LIKE 'sqlservr%'
+          AND ctr.CounterValue = @process_id;
+
+    --combine SQL and OS counter data into a data set by using a join 
+
+    SELECT sql_cpu.CounterDateTime AS EventTime,
+           sql_cpu.RecordIndex AS record_id,
+           os_cpu.system_idle_cpu,
+           CASE
+               WHEN sql_cpu.sql_cpu_utilization > os_cpu.total_cpu_utilization THEN
+                   os_cpu.total_cpu_utilization
+               ELSE
+                   sql_cpu.sql_cpu_utilization
+           END AS sql_cpu_utilization,
+           os_cpu.total_cpu_utilization - (CASE
+                                        WHEN sql_cpu.sql_cpu_utilization > os_cpu.total_cpu_utilization THEN
+                                            os_cpu.total_cpu_utilization
+                                        ELSE
+                                            sql_cpu.sql_cpu_utilization
+                                    END
+                                   ) AS nonsql_cpu_utilization
+    FROM
+    (
+        -- get SQL CPU for the imported instance
+        SELECT ctr.CounterDateTime,
+               ctr.RecordIndex,
+               CONVERT(INT, (FLOOR(ctr.CounterValue) / (100 * @cpu_count)) * 100) AS sql_cpu_utilization,
+               det.InstanceName,
+               det.InstanceIndex
+        FROM dbo.CounterData ctr
+            JOIN dbo.CounterDetails det
+                ON ctr.CounterID = det.CounterID
+        WHERE det.ObjectName = 'Process'
+              AND det.CounterName LIKE '[%] Processor Time'
+              AND det.InstanceName = @inst_name
+              AND det.InstanceIndex = @inst_index
+    ) AS sql_cpu
+        INNER JOIN
+        (
+            SELECT ctr.CounterDateTime,
+                   ctr.RecordIndex,
+                   FLOOR(ctr.CounterValue) AS total_cpu_utilization,
+                   100 - FLOOR(ctr.CounterValue) AS system_idle_cpu
+            FROM dbo.CounterData ctr
+                JOIN dbo.CounterDetails det
+                    ON ctr.CounterID = det.CounterID
+            WHERE det.ObjectName = 'Processor Information'
+                  AND det.CounterName LIKE '[%] Processor Time'
+                  AND det.InstanceName = '_Total'
+        ) AS os_cpu
+            ON sql_cpu.RecordIndex = os_cpu.RecordIndex;
+
+END;
+```
 
 
 ### Loaded modules inside SQL Server (non-Microsoft)
