@@ -493,7 +493,7 @@ FROM dbo.tbl_dm_db_stats_properties
 WHERE Database_Name = 'YourDBName'
 ```
 
-### SQL CPU Usage on the system
+### SQL CPU Usage on the system over time (uses Perfmon data)
 
 ```sql
 
