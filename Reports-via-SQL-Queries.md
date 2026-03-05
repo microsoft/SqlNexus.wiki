@@ -256,6 +256,30 @@ GROUP BY AppName
 ORDER BY Duration_ms DESC
 ```
 
+### Find any I/O delays on SQL Server machine
+
+```sql
+DECLARE @IO_threshold DECIMAL(12, 3);
+SET @IO_threshold = 0.020;
+
+IF ((OBJECT_ID('dbo.CounterData') IS NOT NULL)
+   )
+BEGIN
+	SELECT CONVERT(DATETIME, dat.CounterDateTime),
+				convert(decimal(10,3), dat.CounterValue) DiskSec_Per_Transfer,
+				dl.ObjectName,
+				dl.CounterName,
+				dl.InstanceName AS DiskVolume
+		FROM dbo.CounterData dat
+			INNER JOIN dbo.CounterDetails dl
+				ON dat.CounterID = dl.CounterID
+		WHERE dl.ObjectName IN ( 'logicaldisk' )
+				AND dl.CounterName IN ( 'Avg. Disk sec/Transfer' )
+				AND dl.InstanceName <> '_Total'
+				AND dat.CounterValue >= @IO_threshold;
+END
+```
+
 ### Find SPINLOCKS for SQL Server
 ```sql
 DECLARE @cpus int
