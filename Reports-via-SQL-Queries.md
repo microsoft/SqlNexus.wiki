@@ -296,6 +296,47 @@ BEGIN
 END
 ```
 
+
+### Find I/O waits inside SQL Server (overall and per CPU)
+
+Understand the overall magnitude of I/O waits as reported within SQL Server and as captured by periodic snapshot of performance data
+
+```SQL
+DECLARE @minruntime DATETIME, @maxruntime DATETIME, @cpu_count INT;
+
+SELECT @minruntime = MIN(runtime), @maxruntime = MAX(runtime) 
+FROM tbl_OS_WAIT_STATS;
+
+SELECT @cpu_count = PropertyValue 
+FROM tbl_ServerProperties 
+WHERE PropertyName = 'cpu_count';
+
+SELECT 
+    a.wait_type, 
+    (b.wait_time_ms - a.wait_time_ms) AS TotalWait_ms_AcrossAllCPUs, 
+    DATEDIFF(SECOND, a.runtime, b.runtime) AS CollectionTime_sec, 
+    (b.wait_time_ms - a.wait_time_ms) / 
+        (DATEDIFF(SECOND, a.runtime, b.runtime) * @cpu_count) AS WaitTime_ms_per_second_per_cpu,
+    CASE WHEN a.wait_type IN 
+        ('CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH',
+         'WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+         'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+         'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
+        THEN 'IGNORE' 
+    END AS Ignorable
+FROM (SELECT * FROM tbl_OS_WAIT_STATS WHERE runtime = @minruntime) AS a
+INNER JOIN (SELECT * FROM tbl_OS_WAIT_STATS WHERE runtime = @maxruntime) AS b
+    ON a.wait_type = b.wait_type
+WHERE a.wait_type LIKE 'PAGEIOLATCH_%' 
+	OR a.wait_type = 'WRITELOG' 
+	OR a.wait_type = 'LOGBUFFER'
+	OR a.wait_type = 'IO_COMPLETION'
+	OR a.wait_type = 'ASYNC_IO_COMPLETION'
+ORDER BY TotalWait_ms_AcrossAllCPUs DESC;
+```
+
+
+
 ### Find SPINLOCKS for SQL Server
 ```sql
 DECLARE @cpus int
