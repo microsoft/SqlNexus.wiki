@@ -750,7 +750,7 @@ SELECT
     type AS clerk_type,
     SUM(pages_kb) AS total_size_kb,
     SUM(pages_kb) / 1024 AS total_size_mb
-FROM tbl_DM_OS_MEMORY_CLERKS -- Verify actual table name
+FROM tbl_DM_OS_MEMORY_CLERKS 
 GROUP BY type
 ORDER BY total_size_kb DESC;
 END
