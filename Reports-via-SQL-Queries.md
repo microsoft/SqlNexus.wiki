@@ -118,7 +118,11 @@ FROM  tbl_REQUESTS r
      ON r.session_id = q.session_id
      AND r.runtime = q.runtime
 WHERE wait_type IS NOT NULL 
-     AND wait_type NOT IN ('SP_SERVER_DIAGNOSTICS_SLEEP', 'backupio', 'BROKER_RECEIVE_WAITFOR')
+      AND wait_type NOT IN 
+        ('BACKUPIO', 'BROKER_RECEIVE_WAITFOR', 'CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 
+        'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+        'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+        'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
 GROUP BY r.wait_type, q.procname, q.stmt_text
 ORDER BY WaitDensity_ms DESC
 ```   
@@ -130,6 +134,11 @@ SELECT COUNT(*) occurrences, wait_resource, wait_type,
 	MAX(wait_duration_ms) maxWaitMs
 FROM  tbl_REQUESTS 
 WHERE wait_type IS NOT NULL
+      AND wait_type NOT IN 
+        ('BACKUPIO', 'BROKER_RECEIVE_WAITFOR', 'CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 
+        'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+        'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+        'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
 GROUP BY wait_resource, wait_type
 ORDER BY occurrences DESC
 ```
@@ -142,6 +151,11 @@ How many occurrences of a particular wait type was encountered?
 SELECT count(*) occurrences, wait_type 
 FROM  tbl_REQUESTS r
 WHERE wait_type IS NOT NULL
+      AND wait_type NOT IN 
+        ('BACKUPIO', 'BROKER_RECEIVE_WAITFOR', 'CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 
+        'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+        'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+        'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
 GROUP BY wait_type
 ORDER BY occurrences Desc
 ```
