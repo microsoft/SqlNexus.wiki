@@ -572,7 +572,11 @@ SELECT Database_Id,Database_Name ,Object_Name ,object_id ,stats_id ,
 	   modification_counter ,persisted_sample_percent
 FROM dbo.tbl_dm_db_stats_properties
 WHERE Database_Name not in ('msdb', 'master', 'model', 'tempdb')
-Database_Name = 'YourDBName'
+		AND Database_Name = '<YourDBName>'
+ORDER BY last_updated asc
+
+
+
 ```
 
 ### SQL CPU Usage on the system over time (uses Perfmon data)
