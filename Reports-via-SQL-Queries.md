@@ -818,3 +818,27 @@ BEGIN
      ORDER BY granted_memory_kb desc
 END
 ``` 
+
+
+
+### Compilations and recompilations in SQL Server
+
+Find out the rate of compilations and re-compilations in SQL Server when you resolve high CPU issues
+
+```sql
+IF (OBJECT_ID ('CounterDetails') IS NOT NULL)
+BEGIN
+     SELECT 
+             ctr.RecordIndex,
+             ctr.CounterDateTime,
+             det.ObjectName,
+             det.CounterName,
+             ctr.CounterValue
+     FROM dbo.CounterData ctr
+         JOIN dbo.CounterDetails det
+             ON ctr.CounterID = det.CounterID
+     WHERE det.CounterName IN ('SQL Compilations/sec', 'SQL Re-Compilations/sec')
+     		AND ObjectName = 'SQLServer:SQL Statistics'
+     ORDER BY RecordIndex
+END
+```
