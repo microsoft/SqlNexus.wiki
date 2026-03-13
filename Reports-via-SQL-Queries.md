@@ -801,3 +801,18 @@ GROUP BY type
 ORDER BY total_size_kb DESC;
 END
 ```
+
+### Memory grant (sort and hash operations) waits captured
+
+```sql
+
+IF (OBJECT_ID ('tbl_dm_exec_query_memory_grants') IS NOT NULL 
+	AND OBJECT_ID ('tbl_NOTABLEACTIVEQUERIES') IS NOT NULL )
+BEGIN
+	SELECT q.runtime, q.session_id, grant_time, requested_memory_kb, 
+	granted_memory_kb, required_memory_kb, used_memory_kb, query_cost, timeout_sec, q.stmt_text, q.procname
+	FROM tbl_dm_exec_query_memory_grants g
+	LEFT OUTER JOIN tbl_NOTABLEACTIVEQUERIES q
+		ON g.plan_handle = q.plan_handle
+END
+``` 
