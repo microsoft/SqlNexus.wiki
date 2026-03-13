@@ -814,5 +814,6 @@ BEGIN
 	FROM tbl_dm_exec_query_memory_grants g
 	LEFT OUTER JOIN tbl_NOTABLEACTIVEQUERIES q
 		ON g.plan_handle = q.plan_handle
+        ORDER BY granted_memory_kb desc
 END
 ``` 
