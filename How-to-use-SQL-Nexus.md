@@ -1,32 +1,43 @@
 ## Steps 1-2-3
 
-1. **Install**  SQL Nexus and RML Utilities
-2. **Collect**  perf data from your SQL Server 2005/2008/2008R2/2012/2014 instance using  [pssdiag](https://github.com/microsoft/diagmanager).
-3. **Import**  and analyze the data using SQL Nexus
+1. **Install** SQL Nexus and RML Utilities
+2. **Collect** perf data from your SQL Server instance using [SQL LogScout](https://github.com/microsoft/sql_logscout).
+3. **Import** and analyze the data using SQL Nexus
 
 ## Installation
 
-1. Use this  [SQL Nexus Introductory Video](https://www.youtube.com/watch?v=qaQurLqrBJU) to install
+1. Use this [SQL Nexus Introductory Video](https://www.youtube.com/watch?v=qaQurLqrBJU) to install
 
 ## Collecting data
 
-In order to use SQL Nexus, first you will need data collected. You need to use   [PSSDIAG manager](https://github.com/microsoft/diagmanager) or [SQL LogScout](https://github.com/microsoft/sql_logscout) to collect data for SQL Nexus to consume
+In order to use SQL Nexus, you will first need to collect diagnostic data. You can use either of the following tools:
 
-## Importing data and Analyzing 
+- [SQL LogScout](https://github.com/microsoft/sql_logscout) *(recommended)* – a modern, lightweight data collection tool for SQL Server on Windows and Linux
+
+SQL Nexus supports importing data from **SQL Server 2012 and later**, including SQL Server on Linux.
+
+## Importing data and Analyzing
 
 [[/Images/SQLNexusImport.png]]
 
-1. Launch **sqlnexus.exe** and log on to the non-production SQL Server instance where you installed SQL Nexus.
-1. Click on **Import**; in the left pane of the main SQL Nexus window.
-1. Provide the file directory where you stored the data collected by  [SQLDiag](https://github.com/microsoft/diagmanager). Note: you should provide a directory path, not a file name.
-1. Press Import button
-1. Once the import is finished, you can click on various reports from the left pane of SQL Nexus tool. Start with the &quot;Bottleneck Analysis&quot; report to determine where most query execution time was spent
+1. Launch **sqlnexus.exe** and log on to a non-production SQL Server instance where you have SQL Nexus installed.
+1. Click on **Import** in the left pane of the main SQL Nexus window.
+1. Provide the folder path where you stored the collected data. **Note:** provide a directory path, not a file name.
+1. SQL Nexus will automatically detect and list the files to import, including:
+   - **Rowset output files** (`.out` text files from SQLDiag/SQL LogScout)
+   - **SQL Trace files** (`.trc`) processed via RML Utilities/ReadTrace
+   - **Extended Events files** (`.xel`) — including SQLDiag, Always On health, and System Health sessions
+   - **Performance Monitor logs** (`.blg`) via Perfmon Importer
+   - **Linux performance data** (IO stats, CPU, memory, networking, process stats)
+1. Press the **Import** button.
+1. Once the import is finished, click on the reports in the left pane. Start with the **Bottleneck Analysis** report to determine where most query execution time was spent.
 
 ## Using SQL Nexus from Command Prompt to Analyze data
+
 You can use SQLNexus as a command line utility. You can get the following help menu via `sqlnexus.exe /?` or `sqlnexus --help`
 
     sqlnexus.exe [ [ /S [ /E | /Uuser /Ppwd ] [/D"database"] ] | [/C"connstr"] ] [/Iinputpath] [/Ooutputpath] [/Rreport] [/X] [/Q] [/N]
-    
+
     /S"server"      Specifies a SQL Server name to connect to.
     /D"database"    Database to connect to
     /E              Log in to SQL using Windows/integrated security
@@ -41,15 +52,16 @@ You can use SQLNexus as a command line utility. You can get the following help m
     /Q              Quiet Mode - minimize windows in console mode
     /N              Create a new SQLNexus database before importing (drop existing).
 
-## Examples:
+## Examples
 
-A. Import the data using local instance and Windows authentication. The default log location is %temp% folder. 
+**A.** Import data using the local instance and Windows authentication. The default log location is `%temp%`.
 
     sqlnexus.exe /S"." /E /D"sqlnexus" /I"C:\data_collection\output"
 
-B. Import the data using a SQL Server named instance, drop the existing "sqlnexus" database, and generate the sqlnexus.000.log in a non-default folder c:\temp and minimized window without using interaction.
+**B.** Import data using a named SQL Server instance, drop the existing `sqlnexus` database, write the log to a custom folder, and run quietly without interaction.
 
     sqlnexus.exe /S"sqlmachine\sql2017" /E /D"sqlnexus" /I"C:\data_collection\output" /N /O"c:\temp\" /Q
+
 ## Tutorials
 
-Look at the training section of  [pssdiag](https://github.com/microsoft/diagmanager/wiki).
+Look at [SQL LogScout](https://github.com/microsoft/sql_logscout).
