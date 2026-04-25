@@ -9,6 +9,6 @@ SQL Nexus is a tool that helps you identify the root cause of SQL Server perform
 1. [[App log]]
 1. [[How to Videos]]
 1. [Frequently asked questions (FAQ)](https://github.com/Microsoft/SqlNexus/wiki/FAQ)
-1. [SQLDiag data collection templates including performance scripts](https://github.com/Microsoft/SqlNexus/wiki/Data-Collection-Templates)
+1. [SQL Server Data Collection for SQL Nexus](https://github.com/Microsoft/SqlNexus/wiki/Data-Collection-Templates)
 1. [RML Utility/ReadTrace download](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
 1. [[Top Issues]]
