@@ -6,7 +6,7 @@
 
 ## Installation
 
-1. Use this [SQL Nexus Introductory Video](https://www.youtube.com/watch?v=qaQurLqrBJU) to install
+- Get the latest version for SQL Nexus on https://github.com/microsoft/SqlNexus/releases
 
 ## Collecting data
 

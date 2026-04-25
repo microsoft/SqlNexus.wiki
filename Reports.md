@@ -89,17 +89,18 @@ This report charts spinlock statistics such as delta spins and backoffs. It also
 
 As we know that how pssdiag or SQLLogScout data can be [imported in SQL database](https://github.com/microsoft/SqlNexus/wiki/How-to-use-SQL-Nexus#importing-data-and-analyzing), and the reports can be viewed in SQL Nexus tool but here we will generate the report using excel.
 
-For Example below is a sample query to pull the record for min/max/avg values for perfmon counters from SQLNexus database.
+For example below is a sample query to pull the record for min/max/avg values for perfmon counters from SQLNexus database.
 
 ```sql
-    SELECT objectname, countername, instancename, MIN(countervalue) AS 'MIN', MAX(countervalue) AS 'MAX', AVG(countervalue) AS 'AVG' FROM Counterdetails a
+    SELECT objectname, countername, instancename, MIN(countervalue) AS 'MIN', 
+        MAX(countervalue) AS 'MAX', AVG(countervalue) AS 'AVG' FROM Counterdetails a
     INNER JOIN CounterData b ON a.counterid = b.counterid
     GROUP BY objectname, countername, instancename
     ORDER BY objectname, countername, instancename
 ```
 Output will be looks like below screenshot:
 
-[[/Images/output1.png]]
+[[/Images/QueryResult.png]]
 
 This can help narrow down issue most of the time. Sometimes you do want to see the graph though. (maybe some counter had a spike up intermittently and that was the cause or symptom of the issue.)
 
@@ -114,11 +115,11 @@ ORDER BY objectname, countername, instancename, a.counterid, recordindex
 
 Now save the results of the above query output as a CSV file. Add a header to CSV for better preserve understanding of the column.
 
-[[/Images/output2.png]]
+[[/Images/csvOutput.png]]
 
 Now create a pivot table including all column and create the graph with avg values etc. 
 
-[[/Images/output3.png]]
+[[/Images/PivottableinExcel.png]]
 
 Depending on the data in the database you may find the data load take a long time. In such case you could probably use datetime filters to reduce amount of data.
 

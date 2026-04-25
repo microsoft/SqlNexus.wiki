@@ -1,6 +1,6 @@
 ## Purpose
 
-This page provides queries that you can run directly against the SQL Nexus database to get useful information FROM  your performance data. These queries mimic some of the GUI reports but mostly expand on them or provide more advanced analysis scenarios.
+This page provides queries that you can run directly against the SQL Nexus database to get useful information from your performance data. These queries mimic some of the GUI reports but mostly expand on them or provide more advanced analysis scenarios.
 
 ## Queries
 
@@ -9,11 +9,16 @@ Below are the most common troubleshooting queries you can use in analyzing the S
 ### Top 50 longest-running queries by duration (aggregate stats)
 
 ```sql
-SELECT TOP 50 sum(b.Duration)/1000 Duration_ms, SUM(b.CPU) CPU_ms, 
-	sum(b.Duration)/1000 - sum(b.CPU) WaitTime_ms, convert(decimal(8,2),
-	(((sum(b.duration)/1000.00) - sum(b.cpu))/(SUM(b.duration)/1000))*100) waitpercentage, 
-	sum(b.Reads) Reads, COUNT(*) Executions, (sum(b.Duration)/1000)/COUNT(*) AvgDuration, 
-	sum(b.CPU)/count(*) AvgCPU, substring(ub.NormText, 1, 100) NormText , b.HashID
+SELECT TOP 50 SUM(b.Duration)/1000 Duration_ms, 
+		SUM(b.CPU) CPU_ms, 
+		SUM(b.Duration)/1000 - SUM(b.CPU) WaitTime_ms, 
+		CONVERT(decimal(8,2),	(((SUM(b.Duration)/1000.00) - SUM(b.cpu))/(CASE WHEN SUM(b.Duration)/1000 = 0 THEN 1 ELSE SUM(b.Duration)/1000 END )))*100 WaitPercentage, 
+		SUM(b.Reads) Reads, 
+		COUNT(*) Executions, 
+		(SUM(b.Duration)/1000)/ (CASE WHEN COUNT(*) = 0 THEN 1 ELSE COUNT(*) END) AvgDuration, 
+		SUM(b.CPU)/COUNT(*) AvgCPU, 
+		SUBSTRING(ub.NormText, 1, 100) NormText, 
+		b.HashID
 FROM  ReadTrace.tblBatches b 
 JOIN  ReadTrace.tblUniqueBatches ub
   ON b.HashID = ub.HashID
@@ -113,7 +118,11 @@ FROM  tbl_REQUESTS r
      ON r.session_id = q.session_id
      AND r.runtime = q.runtime
 WHERE wait_type IS NOT NULL 
-     AND wait_type NOT IN ('SP_SERVER_DIAGNOSTICS_SLEEP', 'backupio', 'BROKER_RECEIVE_WAITFOR')
+      AND wait_type NOT IN 
+        ('BACKUPIO', 'BROKER_RECEIVE_WAITFOR', 'CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 
+        'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+        'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+        'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
 GROUP BY r.wait_type, q.procname, q.stmt_text
 ORDER BY WaitDensity_ms DESC
 ```   
@@ -125,6 +134,11 @@ SELECT COUNT(*) occurrences, wait_resource, wait_type,
 	MAX(wait_duration_ms) maxWaitMs
 FROM  tbl_REQUESTS 
 WHERE wait_type IS NOT NULL
+      AND wait_type NOT IN 
+        ('BACKUPIO', 'BROKER_RECEIVE_WAITFOR', 'CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 
+        'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+        'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+        'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
 GROUP BY wait_resource, wait_type
 ORDER BY occurrences DESC
 ```
@@ -137,6 +151,11 @@ How many occurrences of a particular wait type was encountered?
 SELECT count(*) occurrences, wait_type 
 FROM  tbl_REQUESTS r
 WHERE wait_type IS NOT NULL
+      AND wait_type NOT IN 
+        ('BACKUPIO', 'BROKER_RECEIVE_WAITFOR', 'CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 
+        'REQUEST_FOR_DEADLOCK_SEARCH','WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+        'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+        'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
 GROUP BY wait_type
 ORDER BY occurrences Desc
 ```
@@ -250,6 +269,73 @@ INNER JOIN ReadTrace.tblUniqueAppNames a
 GROUP BY AppName
 ORDER BY Duration_ms DESC
 ```
+
+### Find any I/O delays on SQL Server machine
+
+**AvgDiskSecPerTransfer**: Any values that show up here are greater than 20 ms per I/O and could indicate issues with an overwhelmed I/O subsystem on the one hand, or filter drivers on another, or a misconfigured storage system (or driver issues) when I/O isn't overwhelmed. See [Troubleshoot slow SQL Server performance caused by I/O issues methodology](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/troubleshoot-sql-io-performance?branch=main)
+
+```sql
+DECLARE @IO_threshold DECIMAL(12, 3);
+SET @IO_threshold = 0.020;
+
+IF ((OBJECT_ID('dbo.CounterData') IS NOT NULL)
+   )
+BEGIN
+	SELECT CONVERT(DATETIME, dat.CounterDateTime),
+				convert(decimal(10,3), dat.CounterValue) DiskSec_Per_Transfer,
+				dl.ObjectName,
+				dl.CounterName,
+				dl.InstanceName AS DiskVolume
+		FROM dbo.CounterData dat
+			INNER JOIN dbo.CounterDetails dl
+				ON dat.CounterID = dl.CounterID
+		WHERE dl.ObjectName IN ( 'logicaldisk' )
+				AND dl.CounterName IN ( 'Avg. Disk sec/Transfer' )
+				AND dl.InstanceName <> '_Total'
+				AND dat.CounterValue >= @IO_threshold;
+END
+```
+
+
+### Find I/O waits inside SQL Server (overall and per CPU)
+
+Understand the overall magnitude of I/O waits as reported within SQL Server and as captured by periodic snapshot of performance data
+
+```SQL
+DECLARE @minruntime DATETIME, @maxruntime DATETIME, @cpu_count INT;
+
+SELECT @minruntime = MIN(runtime), @maxruntime = MAX(runtime) 
+FROM tbl_OS_WAIT_STATS;
+
+SELECT @cpu_count = PropertyValue 
+FROM tbl_ServerProperties 
+WHERE PropertyName = 'cpu_count';
+
+SELECT 
+    a.wait_type, 
+    (b.wait_time_ms - a.wait_time_ms) AS TotalWait_ms_AcrossAllCPUs, 
+    DATEDIFF(SECOND, a.runtime, b.runtime) AS CollectionTime_sec, 
+    (b.wait_time_ms - a.wait_time_ms) / 
+        (DATEDIFF(SECOND, a.runtime, b.runtime) * @cpu_count) AS WaitTime_ms_per_second_per_cpu,
+    CASE WHEN a.wait_type IN 
+        ('CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH',
+         'WAITFOR', 'LOGMGR_QUEUE', 'CHECKPOINT_QUEUE', 'SLEEP_TASK', 
+         'FT_IFTS_SCHEDULER_IDLE_WAIT', 'SLEEP_SYSTEMTASK', 'PREEMPTIVE_XE_DISPATCHER',
+         'SP_SERVER_DIAGNOSTICS_SLEEP', 'LAZYWRITER_SLEEP')
+        THEN 'IGNORE' 
+    END AS Ignorable
+FROM (SELECT * FROM tbl_OS_WAIT_STATS WHERE runtime = @minruntime) AS a
+INNER JOIN (SELECT * FROM tbl_OS_WAIT_STATS WHERE runtime = @maxruntime) AS b
+    ON a.wait_type = b.wait_type
+WHERE a.wait_type LIKE 'PAGEIOLATCH_%' 
+	OR a.wait_type = 'WRITELOG' 
+	OR a.wait_type = 'LOGBUFFER'
+	OR a.wait_type = 'IO_COMPLETION'
+	OR a.wait_type = 'ASYNC_IO_COMPLETION'
+ORDER BY TotalWait_ms_AcrossAllCPUs DESC;
+```
+
+
 
 ### Find SPINLOCKS for SQL Server
 ```sql
@@ -485,19 +571,109 @@ SELECT Database_Id,Database_Name ,Object_Name ,object_id ,stats_id ,
        last_updated ,rows ,rows_sampled ,steps ,unfiltered_rows ,
 	   modification_counter ,persisted_sample_percent
 FROM dbo.tbl_dm_db_stats_properties
-WHERE Database_Name = 'YourDBName'
+WHERE Database_Name not in ('msdb', 'master', 'model', 'tempdb')
+		AND Database_Name = '<YourDBName>'
+ORDER BY last_updated asc
+
+
+
 ```
 
-### SQL CPU Usage on the system
+### SQL CPU Usage on the system over time (uses Perfmon data)
 
 ```sql
-SELECT EventTime, system_idle_cpu, sql_cpu_utilization
-FROM tbl_SQL_CPU_HEALTH cpu1
-ORDER BY EventTime
-```
 
-> [Note!] 
-> Be aware that in some cases this data may not be accurate AS it is being sourced FROM  sys.dm_os_ring_buffers. The DMVs has been deprecated AND sometimes not reporting correct results for CPU FROM  SQL Server.
+-- this ANSI setting is to allow WHERE value = NULL type of syntax in case @inst_index is NULL
+SET ANSI_NULLS OFF;
+
+IF (
+       (OBJECT_ID('dbo.tbl_ServerProperties') IS NOT NULL)
+       AND (OBJECT_ID('dbo.CounterData') IS NOT NULL)
+   )
+BEGIN
+    DECLARE @process_id INT = 0,
+            @cpu_count INT,
+            @inst_name VARCHAR(64),
+            @inst_index INT;
+
+    SELECT @process_id = sp.PropertyValue
+    FROM dbo.tbl_ServerProperties sp
+    WHERE sp.PropertyName = 'ProcessID';
+
+
+    SELECT @cpu_count = CASE
+                            WHEN sp.PropertyValue = 0 THEN
+                                1
+                            ELSE
+                                sp.PropertyValue
+                        END
+    FROM dbo.tbl_ServerProperties sp
+    WHERE sp.PropertyName = 'cpu_count';
+
+    --get processID of SQL assumes that the instance was not restarted during data collection and preserved its PID
+
+    SELECT TOP 1
+           @inst_name = cdet.InstanceName,
+           @inst_index = cdet.InstanceIndex
+    FROM dbo.CounterData ctr
+        JOIN dbo.CounterDetails cdet
+            ON ctr.CounterID = cdet.CounterID
+    WHERE cdet.ObjectName = 'Process'
+          AND cdet.CounterName LIKE 'ID Process'
+          AND cdet.InstanceName LIKE 'sqlservr%'
+          AND ctr.CounterValue = @process_id;
+
+    --combine SQL and OS counter data into a data set by using a join 
+
+    SELECT sql_cpu.CounterDateTime AS EventTime,
+           sql_cpu.RecordIndex AS record_id,
+           os_cpu.system_idle_cpu,
+           CASE
+               WHEN sql_cpu.sql_cpu_utilization > os_cpu.total_cpu_utilization THEN
+                   os_cpu.total_cpu_utilization
+               ELSE
+                   sql_cpu.sql_cpu_utilization
+           END AS sql_cpu_utilization,
+           os_cpu.total_cpu_utilization - (CASE
+                                        WHEN sql_cpu.sql_cpu_utilization > os_cpu.total_cpu_utilization THEN
+                                            os_cpu.total_cpu_utilization
+                                        ELSE
+                                            sql_cpu.sql_cpu_utilization
+                                    END
+                                   ) AS nonsql_cpu_utilization
+    FROM
+    (
+        -- get SQL CPU for the imported instance
+        SELECT ctr.CounterDateTime,
+               ctr.RecordIndex,
+               CONVERT(INT, (FLOOR(ctr.CounterValue) / (100 * @cpu_count)) * 100) AS sql_cpu_utilization,
+               det.InstanceName,
+               det.InstanceIndex
+        FROM dbo.CounterData ctr
+            JOIN dbo.CounterDetails det
+                ON ctr.CounterID = det.CounterID
+        WHERE det.ObjectName = 'Process'
+              AND det.CounterName LIKE '[%] Processor Time'
+              AND det.InstanceName = @inst_name
+              AND det.InstanceIndex = @inst_index
+    ) AS sql_cpu
+        INNER JOIN
+        (
+            SELECT ctr.CounterDateTime,
+                   ctr.RecordIndex,
+                   FLOOR(ctr.CounterValue) AS total_cpu_utilization,
+                   100 - FLOOR(ctr.CounterValue) AS system_idle_cpu
+            FROM dbo.CounterData ctr
+                JOIN dbo.CounterDetails det
+                    ON ctr.CounterID = det.CounterID
+            WHERE det.ObjectName = 'Processor Information'
+                  AND det.CounterName LIKE '[%] Processor Time'
+                  AND det.InstanceName = '_Total'
+        ) AS os_cpu
+            ON sql_cpu.RecordIndex = os_cpu.RecordIndex;
+
+END;
+```
 
 
 ### Loaded modules inside SQL Server (non-Microsoft)
@@ -590,4 +766,79 @@ WHERE te.name = 'Exception'
                                  ,2812  -- Could not find Stored Procedure
                                  ,2714   -- Object already exists
              )      
+```
+
+### Missing Indexes on the system 
+
+These are missing index since the start of SQL Server
+
+```sql
+IF OBJECT_ID ('tbl_MissingIndexes') IS NOT NULL
+BEGIN
+	DECLARE @max_datetime DATETIME
+	SELECT @max_datetime = MAX(runtime) FROM tbl_MissingIndexes
+
+	SELECT TOP 30 create_index_statement, improvement_measure, user_seeks, user_scans, runtime, object_id 
+	FROM tbl_MissingIndexes
+	WHERE runtime = @max_datetime
+	ORDER BY improvement_measure DESC
+END
+```
+
+### Memory Clerks memory distribution on SQL Server
+
+Get the distribution of memory usage per memory clerks inside SQL Server
+
+```sql
+IF (OBJECT_ID ('tbl_DM_OS_MEMORY_CLERKS') IS NOT NULL)
+BEGIN
+SELECT 
+    type AS clerk_type,
+    SUM(pages_kb) AS total_size_kb,
+    SUM(pages_kb) / 1024 AS total_size_mb
+FROM tbl_DM_OS_MEMORY_CLERKS 
+GROUP BY type
+ORDER BY total_size_kb DESC;
+END
+```
+
+### Memory grant (sort and hash operations) waits captured
+
+```sql
+
+IF (OBJECT_ID ('tbl_dm_exec_query_memory_grants') IS NOT NULL 
+	AND OBJECT_ID ('tbl_NOTABLEACTIVEQUERIES') IS NOT NULL )
+BEGIN
+     SELECT  q.runtime, q.session_id, grant_time, requested_memory_kb, 
+             granted_memory_kb, required_memory_kb, used_memory_kb, query_cost,  
+             g.dop, timeout_sec, q.stmt_text, q.procname
+     FROM tbl_dm_exec_query_memory_grants g
+       LEFT OUTER JOIN tbl_NOTABLEACTIVEQUERIES q
+       ON g.plan_handle = q.plan_handle
+     ORDER BY granted_memory_kb desc
+END
+``` 
+
+
+
+### Compilations and recompilations in SQL Server
+
+Find out the rate of compilations and re-compilations in SQL Server when you resolve high CPU issues
+
+```sql
+IF (OBJECT_ID ('CounterDetails') IS NOT NULL)
+BEGIN
+     SELECT 
+             ctr.RecordIndex,
+             ctr.CounterDateTime,
+             det.ObjectName,
+             det.CounterName,
+             ctr.CounterValue
+     FROM dbo.CounterData ctr
+         JOIN dbo.CounterDetails det
+             ON ctr.CounterID = det.CounterID
+     WHERE det.CounterName IN ('SQL Compilations/sec', 'SQL Re-Compilations/sec')
+     		AND ObjectName = 'SQLServer:SQL Statistics'
+     ORDER BY RecordIndex
+END
 ```
