@@ -1,4 +1,4 @@
-# SQL Server Data Collection for SQL Nexus
+# SQL Server log collection for SQL Nexus
 
 SQL Nexus requires diagnostic data collected from your SQL Server instance. 
 This page describes the supported data collection methods.
