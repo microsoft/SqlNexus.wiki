@@ -42,6 +42,8 @@ SQL Nexus automatically detects and imports the following XEL file types:
 | System Health | `*system_health*.xel` | CustomXELImporter | Built-in SQL Server system health session |
 | PSSDIAG XEL | `*pssdiag*.xel` | ReadTrace (RML) | Collected via PSSDIAG/DiagManager |
 
+<br>
+
 > **Note on SQLDiag, Always On Health, and System Health XEL imports:**
 > These three XEL file types are **disabled by default** to avoid inflating the size of the SQL Nexus database, as they can be very large on active systems. To enable them, open the Import window, click **Options**, then navigate to **Importers** and enable the desired XEL import options before running 
 
