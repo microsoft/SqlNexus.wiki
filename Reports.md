@@ -1,95 +1,220 @@
-## Analysis Summary
-Analysis Summary report shows some common issues observed on your system that can have performance impact.   This report gathers data from many different files captured by pssdiag.
+## Overview
+
+This page describes the reports available in SQL Nexus. Reports are organized 
+into categories in the left navigation pane. Reports are populated after 
+importing data collected by [SQL LogScout](https://github.com/microsoft/sql_logscout) 
+or [PSSDIAG/DiagManager](https://github.com/microsoft/diagmanager).
+
+---
+
+## Performance Overview
+
+### Analysis Summary
+Highlights common performance issues automatically detected from your collected 
+data — including wait stats, missing indexes, non-Microsoft loaded modules, 
+spinlock issues, and AG health. **Start here** for a quick overview of what 
+SQL Nexus found.
 
 [[/Images/Analysis_Summary.png]]
 
+### Bottleneck Analysis
+Identifies the dominant bottleneck (CPU, Memory, I/O, Waits) on your SQL Server 
+during the collection period. Shows CPU usage over time broken down by SQL Server 
+vs. non-SQL processes, and top wait categories.
 
-## Lock Summary
-### Report Purpose
-
-High number of locks not only are risk of causing blocking but also can cause query to consume more CPU with exact same query plans.
-
-
-This report give you a overview number of locks being held or waited on by each resource type.  
-
-### Data Collection
-
-1. The data used by this report is collected in file *_Perf_Stats_Startup.OUT*.  Example file name:  MyServer_MyInstance_SQL_2014_Perf_Stats_Startup.OUT
-2. The data is identified as "-- Lock summary –"  in the data collection
-
-### Technical Details
-
-1. The top chart aggregates lock counts by resource type over time.  “All” means that it aggregates over all resource type.
-2. The bottom table allows you drill into each database about lock count
-3. Main table used is dbo.tbl_locksummary if you need more granular analysis
-
-[[/Images/Lock_Summary.png]]
-
-## Bottleneck Analysis
-A bottleneck analysis means identify all the parameter(CPU, Memory, Disk IO...etc.) which are causing the degrade the performance of SQL Server.
-
-### Report Purpose
-This report will give you an overview of all the probable cause of degrade the performance of SQL Server in terms of CPU, Memory, Disk..etc.
-### Data Collection
-The data is collected in file _TimeStamp_PerfStats.out and _HighCPU_perfstats.out. Example file: MyServer_MyInstance_MiscPssdiagInfo_Startup.OUT
-and MyServer_MyInstance_TimeStamp_PerfStats.out
-### Technical Details
-1. The top chart aggregates the CPU usages percentage with respect to time stamp for SQL Usages CPU as well as nonsql CPU usages.
-2. The second chart shows you the top wait types with respect to CPU usages of each wait types. So that user will have an idea that which wait type is causing more CPU which causes performance degrade.
+- Data sources: `_TimeStamp_PerfStats.out`, `_HighCPU_perfstats.out`, Perfmon `.blg`
+- Key tables: `tbl_OS_WAIT_STATS`, `CounterData`, `CounterDetails`
 
 [[/Images/BottleneckAnalysis.png]]
 
-## Top Query Plan Analysis
+---
 
-Pssdiag captures top CPU consuming query plans.  This report analyzes the query plans.   Currently it only produces tables used by these plans.  This is very helpful if you don’t have time windows to update statistics on all the tables.   You can focus on these tables because they were used by the top CPU consuming query plans.
+## Query Analysis
+
+### ReadTrace Reports (Top Queries, Grouping, Statements, Lineage, Warnings)
+A family of reports powered by RML Utilities/ReadTrace that analyze SQL trace 
+(`.trc`) or XEL (`.xel`) data. Includes:
+
+- **ReadTrace Main** — top queries by duration, CPU, and reads
+- **Top N Unique Batches / Statements** — aggregate stats per normalized query
+- **Batch / Statement Details** — drill into individual executions of a query
+- **Grouping** — group queries by application, database, or login
+- **Lineage** — track a query's execution history over time
+- **Interesting Events / Warnings** — hash warnings, sort warnings, missing join predicates, exceptions
+
+> These reports require the ReadTrace importer to be enabled and RML Utilities 
+> to be installed. See [[RML Utility]].
+
+### Top Query Plan Analysis
+Analyzes query plans for the top CPU-consuming queries. Shows tables referenced 
+by those plans — useful for prioritizing which tables need statistics updates.
 
 [[/Images/Top_Query_Plan_Analysis.png]]
 
+### Query Hash
+Groups queries by query hash to identify similar query patterns consuming 
+the most resources.
 
-## Database Configuration
-### Report Purpose
+### Query Store Reports
+Shows top queries from Query Store data (`tbl_query_store_*`) if collected. 
+Includes **Query Store** and **Query Store Details** drill-through reports, 
+as well as **TopN Resources by QDS**.
 
-This report shows database properties such as auto close, auto stats etc.  It also shows all database files.
+> Requires Query Store to be enabled on the monitored database and Query Store 
+> data to have been collected by SQL LogScout or PSSDIAG.
 
-### Data Collection
+---
 
-1. The data is collected in file *_MiscPssdiagInfo_Startup.OUT*.  Example file:  MyServer_MyInstance_MiscPssdiagInfo_Startup.OUT
-2. The data is identified as 
- > + "--sys.databases_ex—--"
- > + "--database files--"
+## Wait Statistics & Blocking
 
+### Wait Details
+Detailed breakdown of wait types over time from periodic DMV snapshots.
 
-### Technical Details
+### Other Waits
+Focuses on non-ignorable waits outside the main Bottleneck Analysis categories.
 
-1. The chart will color code (red) for any databases that have auto update or auto create stats disabled
-2. tbl_DatabaseFiles and tbl_SysDatabases contain data for this report
+### Lock Summary
+Shows the number of locks held or waited on, aggregated by resource type over 
+time. High lock counts can indicate blocking risk and increased CPU consumption.
 
-[[/Images/Database_Configuration.png]]
+- Data source: `*_Perf_Stats_Startup.OUT`
+- Key table: `tbl_LockSummary`
 
+[[/Images/Lock_Summary.png]]
 
-## Server Configuration
-This report shows common server properties: 
-  + general server information
-  + sp_configure
-  + trace flags
-  + startup parameters
+### Blocking and Wait Statistics
+Overview of blocking events and associated wait statistics captured during 
+the collection period.
 
+### Blocking Chain Detail
+Drill-through report showing the full blocking chain — which session is the 
+head blocker and which sessions are being blocked.
+
+### Blocking Runtime Detail
+Shows blocking events correlated with runtime timestamps for timeline analysis.
+
+---
+
+## Memory
+
+### Memory Clerks
+Distribution of SQL Server memory usage across memory clerks. Useful for 
+diagnosing unexpected memory pressure from specific components (e.g. plan cache, 
+buffer pool, CLR).
+
+### Memory Brokers
+Shows SQL Server internal memory broker activity and how memory is being 
+allocated across components.
+
+### Query Execution Memory
+Shows query memory grant information — requested vs. granted vs. used memory. 
+Useful for diagnosing memory grant waits (`RESOURCE_SEMAPHORE`).
+
+### Working Set Trim
+Shows evidence of Windows trimming SQL Server's working set, which can cause 
+sudden performance drops.
+
+---
+
+## Performance Monitor (Perfmon)
+
+A suite of reports driven by Perfmon (`.blg`) data:
+
+| Report | What it shows |
+|--------|--------------|
+| **Perfmon** | All captured Perfmon counters |
+| **Perfmon CPU** | CPU-related counters (compilations, batch requests, etc.) |
+| **Perfmon I/O** | Disk I/O counters (avg disk sec/transfer, queue length) |
+| **Perfmon Memory** | Memory counters (page life expectancy, memory grants pending) |
+| **Perfmon Network** | Network throughput counters |
+| **PAL** | Performance Analysis of Logs — threshold-based analysis of Perfmon counters |
+
+> Perfmon data is collected via SQL LogScout (`GeneralPerf`, `DetailedPerf`) 
+> or PSSDIAG. The data is imported via the Perfmon Importer.
+
+---
+
+## Always On / High Availability
+
+### AlwaysOn AG Basics
+Overview of Availability Group configuration — AG names, replicas, databases, 
+and listener details.
+
+### AlwaysOn AG Details
+Detailed replica state information including operational state, synchronization 
+health, connection state, and last connect error details.
+
+---
+
+## Server & Database Configuration
+
+### Server Configuration
+Common server properties including:
+- General server information (`tbl_ServerProperties`, `tbl_SYSINFO`)
+- `sp_configure` settings
+- Trace flags
+- Startup parameters
 
 [[/Images/Server_Configuration.png]]
 
+### Database Configuration
+Database-level settings such as auto close, auto shrink, auto create/update 
+stats, recovery model, and compatibility level. Highlights databases with 
+potentially harmful settings in red.
+
+- Data source: `*_MiscPssdiagInfo_Startup.OUT`
+- Key tables: `tbl_DatabaseFiles`, `tbl_SysDatabases`
+
+[[/Images/Database_Configuration.png]]
+
+### Missing Indexes
+Shows missing index recommendations from `sys.dm_db_missing_index_details` 
+snapshots, ordered by improvement measure.
+
+### Loaded Modules
+Non-Microsoft modules loaded into SQL Server memory. Useful when diagnosing 
+unexplained instability or performance issues caused by third-party drivers 
+or antivirus software.
+
+### Filter Drivers / Running Device Drivers
+Shows kernel-mode filter drivers and device drivers running on the system. 
+Useful for identifying storage or antivirus filter drivers that may impact 
+SQL Server I/O performance.
+
+---
+
+## TempDB
+
+### TempDB Space Use
+Shows TempDB space consumption over time, broken down by file and session. 
+Useful for diagnosing TempDB exhaustion issues.
+
+---
+
 ## Spinlock
 
-This report charts spinlock statistics such as delta spins and backoffs. It also drill through on specific spinlocks. 
+Spinlock statistics including delta spins and backoffs over time. Drill-through 
+is available for individual spinlock analysis.
+
+- Key table: `tbl_SPINLOCKSTATS`
 
 [[/Images/Spinlock_Report.png]]
-
 [[/Images/Spinlock_Details.png]]
 
-## Reviewing perfmon out of SQLNexus database using Excel
+---
 
-As we know that how pssdiag or SQLLogScout data can be [imported in SQL database](https://github.com/microsoft/SqlNexus/wiki/How-to-use-SQL-Nexus#importing-data-and-analyzing), and the reports can be viewed in SQL Nexus tool but here we will generate the report using excel.
+## Errors and Warnings
+Shows SQL Server error and warning events captured in trace/XEL data including 
+exceptions, attention events, and other notable events from `ReadTrace.tblInterestingEvents`.
 
-For example below is a sample query to pull the record for min/max/avg values for perfmon counters from SQLNexus database.
+---
+
+## Reviewing Perfmon Data in Excel
+
+As an alternative to the built-in Perfmon reports, you can export Perfmon data 
+directly from the SQL Nexus database and visualize it in Excel.
+
+**Step 1 — Query min/max/avg values per counter:**
 
 ```sql
     SELECT objectname, countername, instancename, MIN(countervalue) AS 'MIN', 
@@ -98,28 +223,25 @@ For example below is a sample query to pull the record for min/max/avg values fo
     GROUP BY objectname, countername, instancename
     ORDER BY objectname, countername, instancename
 ```
-Output will be looks like below screenshot:
+
 
 [[/Images/QueryResult.png]]
 
-This can help narrow down issue most of the time. Sometimes you do want to see the graph though. (maybe some counter had a spike up intermittently and that was the cause or symptom of the issue.)
-
-Let's run the following query in grid mode in SSMS.
+**Step 2 — Query full time-series data for graphing:**
 
 ```sql
 SELECT objectname, countername, instancename, CounterDateTime, CounterValue 
-FROM Counterdetails a
-INNER JOIN CounterData b ON a.counterid = b.counterid
+FROM CounterDetails a 
+  INNER JOIN CounterData b ON a.counterid = b.counterid 
 ORDER BY objectname, countername, instancename, a.counterid, recordindex
 ```
 
-Now save the results of the above query output as a CSV file. Add a header to CSV for better preserve understanding of the column.
+
+Save the results as a CSV file, then create a pivot table and chart in Excel to visualize trends and spot spikes.
 
 [[/Images/csvOutput.png]]
-
-Now create a pivot table including all column and create the graph with avg values etc. 
-
 [[/Images/PivottableinExcel.png]]
 
-Depending on the data in the database you may find the data load take a long time. In such case you could probably use datetime filters to reduce amount of data.
+> **Tip:** If the query returns a very large dataset, add a `CounterDateTime` 
+> filter to scope it to a specific time window of interest.
 
