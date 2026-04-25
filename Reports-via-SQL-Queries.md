@@ -842,3 +842,122 @@ BEGIN
      ORDER BY RecordIndex
 END
 ```
+
+
+### Always On Availability Group replica health
+
+Review the health state of AG replicas captured during data collection
+
+```sql
+IF OBJECT_ID('tbl_dm_hadr_availability_replica_states') IS NOT NULL
+BEGIN
+    SELECT 
+        ag.name AS availability_group,
+        ar.replica_server_name,
+        ars.role_desc,
+        ars.operational_state_desc,
+        ars.connected_state_desc,
+        ars.synchronization_health_desc,
+        ars.last_connect_error_number,
+        ars.last_connect_error_description,
+        ars.last_connect_error_timestamp
+    FROM tbl_dm_hadr_availability_replica_states ars
+    JOIN tbl_availability_replicas ar ON ars.replica_id = ar.replica_id
+    JOIN tbl_availability_groups ag ON ar.group_id = ag.group_id
+    ORDER BY ag.name, ar.replica_server_name
+END
+```
+
+### TempDB space usage by session
+
+Identify sessions consuming the most TempDB space
+
+```sql
+IF OBJECT_ID('tbl_dm_db_session_space_usage') IS NOT NULL
+BEGIN
+    SELECT TOP 20
+        session_id,
+        user_objects_alloc_page_count * 8 AS user_objects_kb,
+        internal_objects_alloc_page_count * 8 AS internal_objects_kb,
+        (user_objects_alloc_page_count + internal_objects_alloc_page_count) * 8 AS total_kb
+    FROM tbl_dm_db_session_space_usage
+    ORDER BY total_kb DESC
+END
+```
+
+### Latch contention analysis
+
+Identify latch types with highest wait times — useful when investigating contention beyond lock waits
+
+```sql
+IF OBJECT_ID('tbl_dm_os_latch_stats') IS NOT NULL
+BEGIN
+    SELECT TOP 20
+        latch_class,
+        wait_time_ms,
+        waiting_requests_count,
+        CASE WHEN waiting_requests_count = 0 THEN 0
+             ELSE wait_time_ms / waiting_requests_count 
+        END AS avg_wait_time_ms
+    FROM tbl_dm_os_latch_stats
+    WHERE latch_class NOT LIKE 'SOS_%'
+    ORDER BY wait_time_ms DESC
+END
+```
+
+### Historical top queries by CPU, reads, and elapsed time (from DMV snapshots)
+
+These are captured from sys.dm_exec_query_stats snapshots, independent of trace/XEL data
+
+```sql
+-- Top CPU queries
+IF OBJECT_ID('tbl_Hist_Top10_CPU_Queries_ByQueryHash') IS NOT NULL
+    SELECT TOP 20 * FROM tbl_Hist_Top10_CPU_Queries_ByQueryHash 
+    ORDER BY total_worker_time DESC
+
+-- Top logical reads queries
+IF OBJECT_ID('tbl_Hist_Top10_LogicalReads_Queries_ByQueryHash') IS NOT NULL
+    SELECT TOP 20 * FROM tbl_Hist_Top10_LogicalReads_Queries_ByQueryHash 
+    ORDER BY total_logical_reads DESC
+
+-- Top elapsed time queries
+IF OBJECT_ID('tbl_Hist_Top10_ElapsedTime_Queries_ByQueryHash') IS NOT NULL
+    SELECT TOP 20 * FROM tbl_Hist_Top10_ElapsedTime_Queries_ByQueryHash 
+    ORDER BY total_elapsed_time DESC
+```
+
+### Query Store: top queries by average CPU
+
+Useful when Query Store data was collected via SQL LogScout or PSSDIAG
+
+```sql
+IF OBJECT_ID('tbl_query_store_runtime_stats') IS NOT NULL
+   AND OBJECT_ID('tbl_query_store_query_text') IS NOT NULL
+   AND OBJECT_ID('tbl_query_store_plan') IS NOT NULL
+BEGIN
+    SELECT TOP 20
+        qt.query_sql_text,
+        rs.count_executions,
+        rs.avg_cpu_time / 1000.0 AS avg_cpu_ms,
+        rs.avg_duration / 1000.0 AS avg_duration_ms,
+        rs.avg_logical_io_reads,
+        rs.avg_rowcount,
+        p.query_plan
+    FROM tbl_query_store_runtime_stats rs
+    JOIN tbl_query_store_plan p ON rs.plan_id = p.plan_id
+    JOIN tbl_query_store_query q ON p.query_id = q.query_id
+    JOIN tbl_query_store_query_text qt ON q.query_text_id = qt.query_text_id
+    ORDER BY avg_cpu_ms DESC
+END
+```
+
+### Power plan configuration
+
+An incorrect power plan (e.g. Balanced instead of High Performance) can significantly impact SQL Server performance
+
+```sql
+IF OBJECT_ID('tbl_PowerPlan') IS NOT NULL
+BEGIN
+    SELECT * FROM tbl_PowerPlan
+END
+```

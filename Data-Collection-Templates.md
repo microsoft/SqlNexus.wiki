@@ -1,33 +1,49 @@
-# SQL Server 2005/2008/2008R2/2012 Performance Statistics collection scripts
+# SQL Server Data Collection for SQL Nexus
 
-The attached batch file, TSQL Scripts plus sqldiag configuration file (XML) can be used together with sqldiag.exe (shipped as part of SQL Server 2005/2008/2008R2/2012/2014 installation) to collect data for SQL Nexus to analyze. It can collect profiler trace, blocking and DMV output.
+SQL Nexus requires diagnostic data collected from your SQL Server instance. 
+This page describes the supported data collection methods.
 
-## Where to download?
+## Recommended: SQL LogScout (Modern Tool)
 
-The batch files used to collect data is now part of the main download. Once unzipped, you will see "data collectors".
+[SQL LogScout](https://github.com/microsoft/sql_logscout) is the recommended 
+tool for collecting SQL Server diagnostic data on both **Windows and Linux**. 
+It collects Extended Events (XEL), DMV output, Performance Monitor logs, and 
+more — all of which SQL Nexus can import and analyze.
 
-## How to Use it?
+1. Download SQL LogScout from [https://github.com/microsoft/sql_logscout](https://github.com/microsoft/sql_logscout)
+2. Run it against your SQL Server instance to collect diagnostic data
+3. Point SQL Nexus at the output folder to import and analyze
 
-Unzip to a local disk on a SQL 2005, 2008 or 2008 R2 machine and run SartSQLDiagTrace.cmd, SartSQLDiagTrace2008.cmd, SartSQLDiagTrace2008R2.cmd or any other batch file depending on what what you need. See Next Section on what to collect.
+SQL LogScout supports **SQL Server 2012 and later**, including SQL Server on Linux.
 
-## What will each batch file collect?
+## Legacy: PSSDIAG / DiagManager (SQLDiag-based)
 
-1. All the batch files will collect these:
- > + Performance scripts by SQL_2005_Perf_Stats.sql or SQL_2008_Perf_sql. it will capture DMVs and blocking information to help troubleshoot performance problems blocking, high CPU etc.
- > + Profiler trace (each batch file will capture different events and StartSQLDiagNoTrace.cmd doesn't capture any trace)
- > + Perfmon
- > + msinfo32
- > + Windows event logs (system, security and application logs)
+For older environments or specific scenarios, 
+[DiagManager/PSSDIAG](https://github.com/microsoft/diagmanager) can be used to 
+generate SQLDiag-based collection configurations. This method uses `sqldiag.exe`, 
+which ships as part of the SQL Server installation.
 
-2. Different batch files capture profiler trace events differently. Everything else mentioned in the above section will be captured exactly the same.
- > + **StartSQLDiagTrace.cmd, StartSQLDiagTrace2008.cmd and StartSQLDiagTrace20082.cmd** : they capture general profiler trace events. This is the most commonly used and is sufficient to do initial troubleshoot performance problems.
- > + **StartSQLDiagDetailed\_Trace.cmd, StartSQLDiagTrace2008.cmd and StartSQLDiagTrace2008R2.cmd** : They capture detailed profiler trace events. This has slightly higher overhead than general profiler trace events. But it is useful if you want to identify statement level events. For example, you have identified a stored procedure consuming high CPU. not you want to focus on individual statements within that stored procedure.
- > + **StartSQLDiagForReplay.cmd, StartSQLDiagForReplay2008.cmd and StartSQLDiagForReplay2008R2.cmd** : They will capture profiler trace events needed for  [readtrace](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility) to do replay. Replay is used if you want to simulate production workload in your test system.
- > + **StartSQLDiagNoTrace.cmd** : This one won't capture profiler trace. Since it's not used that often 2008 doesn't have one.
+> **Note:** SQL Server Profiler trace (`.trc`) collection via SQLDiag has been 
+> deprecated since SQL Server 2012. Extended Events (`.xel`) is the recommended 
+> replacement and is fully supported by SQL Nexus.
 
-## How to customize it?
+See the [DiagManager wiki](https://github.com/microsoft/diagmanager/wiki) for 
+instructions on how to configure and run data collection.
 
-- In general, you don't need to customize it at all. You just run it on the machine that has sql server running. it will discover all instances on that machine or cluster and start collecting data.
-- If you want to capture for a specific machine or instance, edit <Machine name="."> and <Instance name="*"> in the corresponding xml. Each batch file has a /I parameter that indicates which XML the batch file uses. for example:
- > * If you have a cluster Virtual Server SQLVIR and instance name instance1, you will put &lt;Machine name="SQLVIR"> and &lt;Instance name="instance1">    
- > * If you have a cluster default instance on virtual server SQLVIR, then you would use &lt;Machine name="SQLVIR"> and &lt;Instance name="MSSQLSERVER>    
+## What SQL Nexus Can Import
+
+Once data is collected, SQL Nexus automatically detects and imports the following:
+
+| Data Type | File Format | Notes |
+|-----------|-------------|-------|
+| DMV / rowset output | `.out` text files | Produced by SQL LogScout or SQLDiag |
+| Extended Events | `.xel` | SQLDiag XEL, Always On health, System Health sessions |
+| SQL Trace | `.trc` | Processed via RML Utilities / ReadTrace |
+| Performance Monitor | `.blg` | Windows Perfmon logs |
+| Linux performance data | `.tsv` / converted `.blg` | IO stats, CPU, memory, networking, process stats |
+
+## Tutorials
+
+- [SQL LogScout documentation](https://github.com/microsoft/sql_logscout)
+- [DiagManager/PSSDIAG wiki](https://github.com/microsoft/diagmanager/wiki)
+- [RML Utilities / ReadTrace](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
