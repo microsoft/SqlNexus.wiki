@@ -33,6 +33,7 @@ SQL Nexus supports importing data from **SQL Server 2012 and later**, including 
    - **Always On Health XEL files** (`*AlwaysOn_health*.xel`) — built-in SQL Server Always On health session
    - **System Health XEL files** (`*system_health*.xel`) — built-in SQL Server system health session
    - **Performance Monitor logs** (`.blg`) via Perfmon Importer
+   - **SQL Server ERRORLOG files** (`*_ERRORLOG*`, e.g. `SERVERNAME_ERRORLOG`, `SERVERNAME_ERRORLOG.1`) via ERRORLOG Importer 
    - **Linux performance data** (IO stats, CPU, memory, networking, process
 1. Press the **Import** button.
 1. Once the import is finished, click on the reports in the left pane. Start with the **Bottleneck Analysis** report to determine where most query execution time was spent.
