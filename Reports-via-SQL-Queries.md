@@ -220,7 +220,7 @@ WITH BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentO
 as 
 (
 	SELECT Session, StartTime_local as starttime, EndTime_local as endtime, b.hashid, cpu,duration, 
-	  (CPU/Duration)/1000 CpuPercentOfDuration, NormText
+	  (CPU * 1000.0) / Duration CpuPercentOfDuration, NormText
 	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
 	  ON b.HashID = ub.HashID
 	WHERE duration !=0
