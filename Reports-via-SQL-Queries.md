@@ -31,8 +31,10 @@ Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a q
 
 ```sql
 SELECT TOP 20000 b.Session, b.Duration/1000 Duration, 
-	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, b.starttime, 
-	b.endtime,   substring(u.OrigText, 1, 1000) OrigText, batchseq 
+	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, 
+	b.StartTime_local as StartTime,  b.EndTime_local as EndTime,
+	b.endtime as UTCStartTime , b.starttime as UTCStartTime,  
+	substring(u.OrigText, 1, 1000) OrigText, batchseq 
 FROM  ReadTrace.tblBatches b
 JOIN  ReadTrace.tblUniqueBatches u
   ON b.HashID = u.HashID
@@ -50,9 +52,9 @@ Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a q
 
 
 ```sql
-SELECT MIN(tb.StartTime) AS CollectionStartTime, 
-       MAX(tb.EndTime)   AS  CollectionEndTime, 
-       DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime)) AS CollectionDuration_min
+SELECT MIN(tb.StartTime_local) AS CollectionStartTime, 
+       MAX(tb.EndTime_local)   AS  CollectionEndTime, 
+       DATEDIFF(MINUTE, MIN(tb.StartTime_local), MAX(tb.EndTime_local)) AS CollectionDuration_min
 FROM ReadTrace.tblBatches tb
 ```
 
@@ -217,7 +219,7 @@ Feel free to change something else or change the 80% to a smaller percent AS the
 WITH BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentOfDuration, NormText)
 as 
 (
-	SELECT Session, starttime, endtime, b.hashid, cpu,duration, 
+	SELECT Session, StartTime_local as starttime, EndTime_local as endtime, b.hashid, cpu,duration, 
 	  (CPU/Duration)/1000 CpuPercentOfDuration, NormText
 	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
 	  ON b.HashID = ub.HashID
