@@ -110,7 +110,7 @@ SELECT runtime,ecid,blocking_session_id, task_state, wait_type,
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
 FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
 	ON r.session_id = b.Session
-	AND dateadd(hh, -2, r.runtime) between b.starttime AND b.endtime  
+	AND dateadd(hh, -2, r.runtime) between b.StartTime_localAND b.EndTime_local  
 WHERE HashID = <hash_id>  -- change this value 
 	AND task_state != 'running' AND task_state != 'runnable' 
 ```
