@@ -52,10 +52,30 @@ Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a q
 
 
 ```sql
-SELECT MIN(tb.StartTime_local) AS CollectionStartTime, 
-       MAX(tb.EndTime_local)   AS  CollectionEndTime, 
-       DATEDIFF(MINUTE, MIN(tb.StartTime_local), MAX(tb.EndTime_local)) AS CollectionDuration_min
-FROM ReadTrace.tblBatches tb
+DECLARE @sql NVARCHAR(MAX);
+
+IF COLUMNPROPERTY(OBJECT_ID('ReadTrace.tblBatches'), 'StartTime_local', 'ColumnId') IS NOT NULL
+    -- Local-time columns exist; use them but fall back to UTC per-row if NULL
+    SET @sql = N'
+        SELECT
+            MIN(COALESCE(tb.StartTime_local, tb.StartTime)) AS CollectionStartTime,
+            MAX(COALESCE(tb.EndTime_local,   tb.EndTime))   AS CollectionEndTime,
+            DATEDIFF(MINUTE,
+                     MIN(COALESCE(tb.StartTime_local, tb.StartTime)),
+                     MAX(COALESCE(tb.EndTime_local,   tb.EndTime))) AS CollectionDuration_min
+        FROM ReadTrace.tblBatches tb;';
+ELSE
+    -- Post-processing never added the local columns; use UTC directly
+    SET @sql = N'
+        SELECT
+            MIN(tb.StartTime) AS CollectionStartTime,
+            MAX(tb.EndTime)   AS CollectionEndTime,
+            DATEDIFF(MINUTE,
+                     MIN(tb.StartTime),
+                     MAX(tb.EndTime))  AS CollectionDuration_min
+        FROM ReadTrace.tblBatches tb;';
+
+EXEC sp_executesql @sql;
 ```
 
 ### Get the overall waits on server (Bottleneck Analysis)
