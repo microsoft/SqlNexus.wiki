@@ -43,7 +43,7 @@ WHERE b.HashID = <hash_id>
 ORDER BY duration DESC
 ```
 
-### What is the overall Pssdiag/SQLLogScout data collection time - in traces
+### What is the overall SQLLogScout data collection time - in traces
 
 
 Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
@@ -172,7 +172,7 @@ ORDER BY runtime
 
 ### Find all blocked sessions and queries
 
-Find blocked sessions throughout entire PSSDIAG/SQLLogScout collection and the queries they are running
+Find blocked sessions throughout entire SQLLogScout collection and the queries they are running
 
 ```sql
 SELECT * 
@@ -243,7 +243,7 @@ SELECT @minruntime = MIN(runtime), @maxruntime = MAX(runtime) FROM  tbl_OS_WAIT_
 SELECT @cpu_count = PropertyValue FROM  tbl_ServerProperties WHERE PropertyName = 'cpu_count'
 
 SELECT a.[wait_type], (b.[wait_time_ms]-a.[wait_time_ms]) TotalWait_ms_AcrossAllCPUs, 
-	DATEDIFF(SECOND,a.runtime,b.runtime) PSSDIAGCollectionTimeMin, 
+	DATEDIFF(SECOND,a.runtime,b.runtime) CollectionTimeMin, 
 	(b.[wait_time_ms]-a.[wait_time_ms])/(DATEDIFF(SECOND,a.runtime,b.runtime)*@cpu_count) WaitTime_ms_per_second_per_cpu,
 	CASE WHEN a.[wait_type] in 
 	('CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH',
@@ -365,7 +365,7 @@ ORDER BY delta_spins DESC
 
 ### Performance Comparison between two log collections (Slow and Fast for example). 
 
-Using SQL Nexus import two separate Pssdiag/SQL LogScout collections into two differenent databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
+Using SQL Nexus import two separate SQL LogScout collections into two different databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
 
 ```sql
 SELECT SlowRun_AvgDuration, FastRun_AvgDuration, 
@@ -525,7 +525,7 @@ SELECT @top_cpu_qrs CPU_in_minutes
 SELECT convert (decimal(10,4), (@top_cpu_qrs/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
 
-### Pulling query plan from Pssdiag/SQLLogScout (if captured) for a specific statement
+### Pulling query plan from SQLLogScout (if captured) for a specific statement
 
 Replace <stmt_seq> with a value you pulled from ReadTrace.tblStatements
 
@@ -928,7 +928,7 @@ IF OBJECT_ID('tbl_Hist_Top10_ElapsedTime_Queries_ByQueryHash') IS NOT NULL
 
 ### Query Store: top queries by average CPU
 
-Useful when Query Store data was collected via SQL LogScout or PSSDIAG
+Useful when Query Store data was collected via SQL LogScout
 
 ```sql
 IF OBJECT_ID('tbl_query_store_runtime_stats') IS NOT NULL
