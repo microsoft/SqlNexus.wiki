@@ -32,8 +32,7 @@ Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a q
 ```sql
 SELECT TOP 20000 b.Session, b.Duration/1000 Duration, 
 	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, 
-	b.StartTime_local as StartTime,  b.EndTime_local as EndTime,
-	b.endtime as UTCStartTime , b.starttime as UTCStartTime,  
+	b.StartTime as StartTime,  b.EndTime as EndTime,
 	substring(u.OrigText, 1, 1000) OrigText, batchseq 
 FROM  ReadTrace.tblBatches b
 JOIN  ReadTrace.tblUniqueBatches u
