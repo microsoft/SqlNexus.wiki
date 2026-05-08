@@ -31,8 +31,9 @@ Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a q
 
 ```sql
 SELECT TOP 20000 b.Session, b.Duration/1000 Duration, 
-	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, b.starttime, 
-	b.endtime,   substring(u.OrigText, 1, 1000) OrigText, batchseq 
+	(b.CPU) CPU, (b.Reads) Reads, b.attnseq, 
+	b.StartTime as StartTime,  b.EndTime as EndTime,
+	substring(u.OrigText, 1, 1000) OrigText, batchseq 
 FROM  ReadTrace.tblBatches b
 JOIN  ReadTrace.tblUniqueBatches u
   ON b.HashID = u.HashID
@@ -43,17 +44,20 @@ WHERE b.HashID = <hash_id>
 ORDER BY duration DESC
 ```
 
-### What is the overall Pssdiag/SQLLogScout data collection time - in traces
+### What is the overall SQLLogScout data collection time - in traces
 
 
 Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
 
 
 ```sql
-SELECT MIN(tb.StartTime) AS CollectionStartTime, 
-       MAX(tb.EndTime)   AS  CollectionEndTime, 
-       DATEDIFF(MINUTE, MIN(tb.starttime), MAX(tb.EndTime)) AS CollectionDuration_min
-FROM ReadTrace.tblBatches tb
+SELECT
+            MIN(tb.StartTime) AS CollectionStartTime,
+            MAX(tb.EndTime)   AS CollectionEndTime,
+            DATEDIFF(MINUTE,
+                     MIN(tb.StartTime),
+                     MAX(tb.EndTime))  AS CollectionDuration_min
+        FROM ReadTrace.tblBatches tb;
 ```
 
 ### Get the overall waits on server (Bottleneck Analysis)
@@ -74,12 +78,12 @@ SELECT runtime,ecid,blocking_session_id, task_state, wait_type,
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
 FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
 	ON r.session_id = b.Session
-	and r.runtime between b.StartTime_local and EndTime_local
+	and r.runtime between b.StartTime and EndTime
 WHERE HashID = <hash_id>  -- change this value 
 	AND task_state != 'running' AND task_state != 'runnable' 
 ```
 
-If you are using an older version of SQLNexus which did not create the StartTime_local and EndTime_local columns, use this query and you have to modify datediff to account for Xevents (UTC) times vs. local server times
+If you are using an older version of SQLNexus which did not have the option to import events using local time in the StartTime and EndTime columns, use this query and you have to modify datediff to account for Xevents (UTC) times vs. local server times
 Also, replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
 
 
@@ -88,7 +92,7 @@ SELECT runtime,ecid,blocking_session_id, task_state, wait_type,
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
 FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
 	ON r.session_id = b.Session
-	AND dateadd(hh, -2, r.runtime) between b.starttime AND b.endtime  
+	AND dateadd(hh, -2, r.runtime) between b.StartTime AND b.EndTime
 WHERE HashID = <hash_id>  -- change this value 
 	AND task_state != 'running' AND task_state != 'runnable' 
 ```
@@ -172,7 +176,7 @@ ORDER BY runtime
 
 ### Find all blocked sessions and queries
 
-Find blocked sessions throughout entire PSSDIAG/SQLLogScout collection and the queries they are running
+Find blocked sessions throughout entire SQLLogScout collection and the queries they are running
 
 ```sql
 SELECT * 
@@ -217,8 +221,8 @@ Feel free to change something else or change the 80% to a smaller percent AS the
 WITH BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentOfDuration, NormText)
 as 
 (
-	SELECT Session, starttime, endtime, b.hashid, cpu,duration, 
-	  (CPU/Duration)/1000 CpuPercentOfDuration, NormText
+	SELECT Session, StartTime as starttime, EndTime as endtime, b.hashid, cpu,duration, 
+	  (CPU * 1000.0) / Duration CpuPercentOfDuration, NormText
 	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
 	  ON b.HashID = ub.HashID
 	WHERE duration !=0
@@ -243,7 +247,7 @@ SELECT @minruntime = MIN(runtime), @maxruntime = MAX(runtime) FROM  tbl_OS_WAIT_
 SELECT @cpu_count = PropertyValue FROM  tbl_ServerProperties WHERE PropertyName = 'cpu_count'
 
 SELECT a.[wait_type], (b.[wait_time_ms]-a.[wait_time_ms]) TotalWait_ms_AcrossAllCPUs, 
-	DATEDIFF(SECOND,a.runtime,b.runtime) PSSDIAGCollectionTimeMin, 
+	DATEDIFF(SECOND,a.runtime,b.runtime) CollectionTimeMin, 
 	(b.[wait_time_ms]-a.[wait_time_ms])/(DATEDIFF(SECOND,a.runtime,b.runtime)*@cpu_count) WaitTime_ms_per_second_per_cpu,
 	CASE WHEN a.[wait_type] in 
 	('CXPACKET', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'REQUEST_FOR_DEADLOCK_SEARCH',
@@ -365,7 +369,7 @@ ORDER BY delta_spins DESC
 
 ### Performance Comparison between two log collections (Slow and Fast for example). 
 
-Using SQL Nexus import two separate Pssdiag/SQL LogScout collections into two differenent databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
+Using SQL Nexus import two separate SQL LogScout collections into two different databases. Then in the query below replace the database name DB_MO_Slow and DB_MO_Fast with your SQLNexus database names.
 
 ```sql
 SELECT SlowRun_AvgDuration, FastRun_AvgDuration, 
@@ -525,7 +529,7 @@ SELECT @top_cpu_qrs CPU_in_minutes
 SELECT convert (decimal(10,4), (@top_cpu_qrs/(@cpu_count1 * @collection_dur1) ) )*100 PercentSQLCPU_of_TotalCPUCapacity
 ```
 
-### Pulling query plan from Pssdiag/SQLLogScout (if captured) for a specific statement
+### Pulling query plan from SQLLogScout (if captured) for a specific statement
 
 Replace <stmt_seq> with a value you pulled from ReadTrace.tblStatements
 
@@ -928,7 +932,7 @@ IF OBJECT_ID('tbl_Hist_Top10_ElapsedTime_Queries_ByQueryHash') IS NOT NULL
 
 ### Query Store: top queries by average CPU
 
-Useful when Query Store data was collected via SQL LogScout or PSSDIAG
+Useful when Query Store data was collected via SQL LogScout
 
 ```sql
 IF OBJECT_ID('tbl_query_store_runtime_stats') IS NOT NULL
