@@ -51,30 +51,13 @@ Replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a q
 
 
 ```sql
-DECLARE @sql NVARCHAR(MAX);
-
-IF COLUMNPROPERTY(OBJECT_ID('ReadTrace.tblBatches'), 'StartTime_local', 'ColumnId') IS NOT NULL
-    -- Local-time columns exist; use them but fall back to UTC per-row if NULL
-    SET @sql = N'
-        SELECT
-            MIN(COALESCE(tb.StartTime_local, tb.StartTime)) AS CollectionStartTime,
-            MAX(COALESCE(tb.EndTime_local,   tb.EndTime))   AS CollectionEndTime,
-            DATEDIFF(MINUTE,
-                     MIN(COALESCE(tb.StartTime_local, tb.StartTime)),
-                     MAX(COALESCE(tb.EndTime_local,   tb.EndTime))) AS CollectionDuration_min
-        FROM ReadTrace.tblBatches tb;';
-ELSE
-    -- Post-processing never added the local columns; use UTC directly
-    SET @sql = N'
-        SELECT
+SELECT
             MIN(tb.StartTime) AS CollectionStartTime,
             MAX(tb.EndTime)   AS CollectionEndTime,
             DATEDIFF(MINUTE,
                      MIN(tb.StartTime),
                      MAX(tb.EndTime))  AS CollectionDuration_min
-        FROM ReadTrace.tblBatches tb;';
-
-EXEC sp_executesql @sql;
+        FROM ReadTrace.tblBatches tb;
 ```
 
 ### Get the overall waits on server (Bottleneck Analysis)
@@ -95,12 +78,12 @@ SELECT runtime,ecid,blocking_session_id, task_state, wait_type,
 	wait_duration_ms, wait_resource, tran_name, command, request_status 
 FROM  tbl_REQUESTS r JOIN  ReadTrace.tblBatches b
 	ON r.session_id = b.Session
-	and r.runtime between b.StartTime_local and EndTime_local
+	and r.runtime between b.StartTime and EndTime
 WHERE HashID = <hash_id>  -- change this value 
 	AND task_state != 'running' AND task_state != 'runnable' 
 ```
 
-If you are using an older version of SQLNexus which did not create the StartTime_local and EndTime_local columns, use this query and you have to modify datediff to account for Xevents (UTC) times vs. local server times
+If you are using an older version of SQLNexus which did not have the option to import events using local time in the StartTime and EndTime columns, use this query and you have to modify datediff to account for Xevents (UTC) times vs. local server times
 Also, replace <hash_id> with a valid HashID from ReadTrace.tblBatches that matches a query text (NormText) of your choice. You may get HashID values from the top longest-running queries by using [Top 50 longest-running queries ](#top-50-longest-running-queries-by-duration-aggregate-stats)
 
 
