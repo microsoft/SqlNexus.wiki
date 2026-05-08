@@ -221,7 +221,7 @@ Feel free to change something else or change the 80% to a smaller percent AS the
 WITH BatchesData (Session, starttime, endtime, hashid, cpu,duration, CpuPercentOfDuration, NormText)
 as 
 (
-	SELECT Session, StartTime_local as starttime, EndTime_local as endtime, b.hashid, cpu,duration, 
+	SELECT Session, StartTime as starttime, EndTime as endtime, b.hashid, cpu,duration, 
 	  (CPU * 1000.0) / Duration CpuPercentOfDuration, NormText
 	FROM  ReadTrace.tblBatches b JOIN  ReadTrace.tblUniqueBatches ub
 	  ON b.HashID = ub.HashID
