@@ -48,7 +48,7 @@ When you click the **Options** button on the Import page, a dropdown menu appear
 Processes Extended Events files (`*pssdiag*.xel`, `*LogScout*.xel`) using the managed TraceEvent library. This is the recommended importer for XEL files.
 
 | Option | Default | Description |
-|---|---|---|
+|--------------------------------------|------|----------------------------------------------|
 | **Enabled** | ✅ On | Enable or disable this importer |
 | **Drop existing ReadTrace tables** | ✅ On | Drop and recreate trace-related tables before importing |
 | **Aggregation interval (seconds)** | 60 | Time interval for aggregating trace events (not shown as a checkbox) |
