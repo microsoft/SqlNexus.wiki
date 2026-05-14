@@ -135,7 +135,7 @@ To persist your choices, check **Save import options** in the Options menu. Once
 SQL Nexus uses the standard .NET user settings mechanism to persist preferences. The settings are stored in an XML configuration file located under your Windows user profile:
 
 ```
-%LOCALAPPDATA%\sqlnexus\sqlnexus.exe_Url_<hash>\<version>\user.config
+%LOCALAPPDATA%\Microsoft\sqlnexus\sqlnexus.exe_Url_<hash>\<version>\user.config
 ```
 
 The `user.config` file contains all user-scoped settings — not just the importer options. Here is the full list of settings saved in this file:
