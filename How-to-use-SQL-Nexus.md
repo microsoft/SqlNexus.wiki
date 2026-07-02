@@ -59,7 +59,7 @@ Processes trace files using the ReadTrace utility from RML Utilities. This impor
 
 | Option | Default | Description |
 |---|---|---|
-| **Enabled** | ✅ On (if ReadTrace.exe is found) | Enable or disable this importer. Auto-disabled if ReadTrace.exe is not installed |
+| **Enabled** | ❌ Off (can be enabled if ReadTrace.exe is found) | Enable or disable this importer. Auto-disabled if ReadTrace.exe is not installed |
 | **Output trace files (.trc) by SPID to %TEMP%\RML** | ❌ Off | Split trace output into per-SPID `.trc` files |
 | **Output RML files (.rml) to %TEMP%\RML** | ❌ Off | Generate `.rml` replay files |
 | **Assume QUOTED_IDENTIFIER ON** | ✅ On | Process queries assuming `QUOTED_IDENTIFIER` is enabled |
