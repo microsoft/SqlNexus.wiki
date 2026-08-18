@@ -1,6 +1,21 @@
 ## Requirements
 
-### For **SQL Nexus version 7.24.02.18** and later, the following must be installed:
+### For **SQL Nexus version 7.26.08.31** and later, the following must be installed:
+* [.NET Framework 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
+* An instance of SQL Server 2016 or later to import data into. It does not need to be on the same machine where you run SQL Nexus
+* [RML Utilities](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility) — **optional**, see below
+
+> ℹ️ **RML Utilities is no longer required for Extended Events (`.xel`) files.**
+> Starting with this release, SQL Nexus ships with a built-in **Trace Event Importer (Managed)** that reads
+> `.xel` files directly using the managed TraceEvent (XeLite) library. It is enabled by default and populates
+> the same `ReadTrace.*` tables, so all ReadTrace-based reports keep working.
+>
+> You still need RML Utilities if you want to:
+> * Import legacy SQL Trace `.trc` files, or
+> * Explicitly use the **ReadTrace** importer (for example via `/MReadTrace`), or
+> * Produce `.rml` replay files or per-SPID `.trc` output.
+
+### For SQL Nexus version 7.24.02.18 through 7.25.04.25, the following must be installed:
 * [RML Utilities](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility)
 * [.NET Framework 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
 * An instance of SQL Server 2016 or later to import data into. It does not need to be on the same machine where you run SQL Nexus

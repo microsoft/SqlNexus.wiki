@@ -965,3 +965,208 @@ BEGIN
     SELECT * FROM tbl_PowerPlan
 END
 ```
+
+
+### Most frequent ERRORLOG errors
+
+```sql
+IF OBJECT_ID('tbl_ERRORLOG') IS NOT NULL
+BEGIN
+    SELECT ErrorNumber,
+           COUNT(*) AS Occurrences,
+           MIN(LogDateTime) AS FirstSeen,
+           MAX(LogDateTime) AS LastSeen,
+           MIN(SUBSTRING([Message], 1, 300)) AS SampleMessage
+    FROM tbl_ERRORLOG
+    WHERE ErrorNumber IS NOT NULL
+    GROUP BY ErrorNumber
+    ORDER BY Occurrences DESC
+END
+```
+
+### Search the ERRORLOG for a specific condition
+
+Useful for spotting I/O stalls, memory dumps, long checkpoints, failovers, and login failures.
+
+```sql
+IF OBJECT_ID('tbl_ERRORLOG') IS NOT NULL
+BEGIN
+    SELECT LogDateTime, Process, ErrorNumber, [Message]
+    FROM tbl_ERRORLOG
+    WHERE [Message] LIKE '%longer than 15 seconds%'    -- slow I/O
+       OR [Message] LIKE '%Stack Dump%'
+       OR [Message] LIKE '%non-yielding%'
+       OR [Message] LIKE '%Login failed%'
+       OR [Message] LIKE '%FlushCache%'
+    ORDER BY LogDateTime
+END
+```
+
+### SQL Assessment API results
+
+Best-practice checks captured by the collector, ordered by severity.
+
+```sql
+IF OBJECT_ID('tbl_assessment_api') IS NOT NULL
+BEGIN
+    SELECT [Check], Severity, [Message], HelpURL
+    FROM tbl_assessment_api
+    ORDER BY CASE Severity
+                 WHEN 'Critical' THEN 1
+                 WHEN 'High'     THEN 2
+                 WHEN 'Medium'   THEN 3
+                 WHEN 'Low'      THEN 4
+                 ELSE 5
+             END, [Check]
+END
+```
+
+### Disk volume information
+
+Check the NTFS allocation unit (block) size and free space of the volumes hosting SQL Server
+data and log files. A block size other than 64 KB for data volumes is a common misconfiguration.
+
+```sql
+IF OBJECT_ID('tbl_disk_volume_information') IS NOT NULL
+BEGIN
+    SELECT Volume_Name,
+           Volume_Label,
+           File_System,
+           Block_Size,
+           Capacity_GB,
+           FreeSpace_GB,
+           CONVERT(DECIMAL(5,2), (FreeSpace_GB / NULLIF(Capacity_GB, 0)) * 100) AS FreePercent,
+           Boot_Volume,
+           System_Volume,
+           Compression
+    FROM tbl_disk_volume_information
+    ORDER BY FreePercent
+END
+```
+
+### Running (non-Microsoft) device and filter drivers
+
+Third-party storage filter drivers and antivirus drivers are a frequent cause of unexplained
+I/O latency and instability.
+
+```sql
+IF OBJECT_ID('tbl_running_drivers') IS NOT NULL
+BEGIN
+    SELECT File_Name,
+           Company_Name,
+           File_Description,
+           Product_Version,
+           File_Version,
+           File_Size_MB,
+           Last_Write_Time
+    FROM tbl_running_drivers
+    WHERE Company_Name NOT LIKE '%Microsoft%'
+    ORDER BY Company_Name, File_Name
+END
+```
+
+### Memory health history
+
+`sys.dm_os_memory_health_history` (SQL Server 2022 and later) records periodic memory-pressure
+snapshots, including out-of-memory events and memory grant timeouts.
+
+```sql
+IF OBJECT_ID('tbl_dm_os_memory_health_history') IS NOT NULL
+BEGIN
+    SELECT snapshot_time,
+           severity_level,
+           severity_level_desc,
+           allocation_potential_memory_mb,
+           reclaimable_cache_memory_mb,
+           clerk_type,
+           pages_allocated_kb / 1024 AS pages_allocated_mb,
+           out_of_memory_event_count,
+           memgrant_timeout_count,
+           memgrant_waiter_count
+    FROM tbl_dm_os_memory_health_history
+    ORDER BY snapshot_time
+END
+```
+
+Show only the snapshots where SQL Server reported memory pressure:
+
+```sql
+IF OBJECT_ID('tbl_dm_os_memory_health_history') IS NOT NULL
+BEGIN
+    SELECT snapshot_time, severity_level_desc, clerk_type,
+           out_of_memory_event_count, memgrant_timeout_count, memgrant_waiter_count
+    FROM tbl_dm_os_memory_health_history
+    WHERE severity_level > 0
+       OR out_of_memory_event_count > 0
+       OR memgrant_timeout_count > 0
+    ORDER BY snapshot_time
+END
+```
+
+### In-Memory OLTP checkpoint file usage
+
+Diagnose runaway In-Memory OLTP storage growth by looking at checkpoint file counts and sizes
+per database and file state.
+
+```sql
+IF OBJECT_ID('tbl_dm_db_xtp_checkpoint_files') IS NOT NULL
+BEGIN
+    SELECT runtime,
+           dbname,
+           file_type_desc,
+           state_desc,
+           COUNT(*) AS file_count,
+           SUM(file_size_in_bytes) / 1024 / 1024 AS total_size_mb,
+           SUM(file_size_used_in_bytes) / 1024 / 1024 AS used_size_mb
+    FROM tbl_dm_db_xtp_checkpoint_files
+    GROUP BY runtime, dbname, file_type_desc, state_desc
+    ORDER BY runtime, dbname, total_size_mb DESC
+END
+```
+
+### Connection encryption and authentication scheme
+
+`tbl_dm_exec_connections` shows how clients are connecting — transport, encryption, auth scheme
+and packet size — which is useful when diagnosing TLS overhead or unexpected protocol usage.
+
+```sql
+IF OBJECT_ID('tbl_dm_exec_connections') IS NOT NULL
+BEGIN
+    SELECT net_transport,
+           protocol_type,
+           encrypt_option,
+           auth_scheme,
+           net_packet_size,
+           COUNT(DISTINCT session_id) AS session_count
+    FROM tbl_dm_exec_connections
+    GROUP BY net_transport, protocol_type, encrypt_option, auth_scheme, net_packet_size
+    ORDER BY session_count DESC
+END
+```
+
+Chatty connections (high read/write counts) are often a sign of excessive round trips:
+
+```sql
+IF OBJECT_ID('tbl_dm_exec_connections') IS NOT NULL
+BEGIN
+    SELECT TOP 25
+           runtime, session_id, client_net_address, client_tcp_port,
+           num_reads, num_writes, connect_time, last_read, last_write
+    FROM tbl_dm_exec_connections
+    ORDER BY num_reads + num_writes DESC
+END
+```
+
+### File I/O stats
+
+The `tbl_FileStats` rowset identifier was corrected in this release, so file-level I/O data now
+imports reliably. Use it to find the files with the highest average stall per read/write.
+
+```sql
+IF OBJECT_ID('tbl_FileStats') IS NOT NULL
+BEGIN
+    SELECT TOP 25 *
+    FROM tbl_FileStats
+    ORDER BY runtime DESC
+END
+```
