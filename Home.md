@@ -4,6 +4,8 @@ SQL Nexus is a tool that helps you identify the root cause of SQL Server perform
 
 1. [[How to use SQL Nexus]]
 1. [[Installation]]
+1. [[Importer Options]]
+1. [[AI Assisted Analysis]]
 1. [[Reports]]
 1. [[Reports via SQL Queries]]
 1. [[App log]]
