@@ -27,6 +27,22 @@ vs. non-SQL processes, and top wait categories.
 
 [[/Images/BottleneckAnalysis.png]]
 
+### System Thread CPU Consumption
+Shows CPU utilization by SQL Server system threads over time. CPU is normalized
+by the number of logical processors, and the report can be filtered by time range
+and CPU percentage threshold.
+
+- Data source: Perf Stats Collector
+- Key table: `tbl_System_Requests`
+
+### Virtual File Stats
+Shows read and write latency over time for SQL Server database files. The report
+computes deltas between `sys.dm_io_virtual_file_stats` snapshots and supports
+drill-through to file-level details.
+
+- Data source: Perf Stats Collector
+- Key table: `tbl_FileStats`
+
 ---
 
 ## Query Analysis
@@ -44,6 +60,14 @@ A family of reports powered by RML Utilities/ReadTrace that analyze SQL trace
 
 > These reports require the ReadTrace importer to be enabled and RML Utilities 
 > to be installed. See [[RML Utility]].
+
+### Active CPU Consuming Queries
+Shows the top CPU-intensive requests that were still running when data collection
+ended. These requests are not included in ReadTrace aggregates because ReadTrace
+only counts completed executions.
+
+- Data source: Perf Stats Collector
+- Key tables: `tbl_REQUESTS`, `tbl_NOTABLEACTIVEQUERIES`
 
 ### Top Query Plan Analysis
 Analyzes query plans for the top CPU-consuming queries. Shows tables referenced 
@@ -167,6 +191,25 @@ potentially harmful settings in red.
 
 [[/Images/Database_Configuration.png]]
 
+### SQL Assessment API Rules
+Displays recommendations collected from the SQL Assessment API, ordered by
+severity. Each row includes the check name, severity, recommendation message,
+and a link to supporting guidance. Medium- and high-severity findings are also
+surfaced in Analysis Summary.
+
+- Data source: SQL Base Collector
+- Key table: `tbl_assessment_api`
+
+[[/Images/SQL_Assessment_API.png]]
+
+### Indexes and Stats
+Shows index and statistics metadata captured for user databases. Use it to review
+index definitions, statistics properties, and the state of statistics at collection
+time.
+
+- Data source: Perf Stats Collector
+- Key table: `tbl_SysIndexes`
+
 ### Missing Indexes
 Shows missing index recommendations from `sys.dm_db_missing_index_details` 
 snapshots, ordered by improvement measure.
@@ -176,10 +219,67 @@ Non-Microsoft modules loaded into SQL Server memory. Useful when diagnosing
 unexplained instability or performance issues caused by third-party drivers 
 or antivirus software.
 
-### Filter Drivers / Running Device Drivers
-Shows kernel-mode filter drivers and device drivers running on the system. 
-Useful for identifying storage or antivirus filter drivers that may impact 
-SQL Server I/O performance.
+### Active Processes
+Shows operating-system processes that were active during collection, including
+CPU time, memory usage, session, status, user, and window title when available.
+
+- Data source: SQL Base Collector
+- Key table: `tbl_ActiveProcesses_OS`
+
+> Process names, user names, and window titles can contain sensitive information.
+> Review these fields before sharing an exported report.
+
+### Active Traces and XEvents
+Lists active non-Microsoft SQL Trace and Extended Events sessions and the events
+they collect. Potentially expensive events are flagged to help identify tracing
+that may add overhead.
+
+- Data source: Perf Stats Collector
+- Key tables: `tbl_profiler_trace_summary`, `tbl_profiler_trace_event_details`, `tbl_XEvents`
+
+### Filter Drivers
+Separates non-Microsoft file-system filter drivers from the complete filter-driver
+and instance list. This is useful for identifying antivirus, backup, encryption,
+and storage filters that may affect SQL Server I/O.
+
+- Data source: SQL Base Collector
+- Key tables: `tbl_fltmc_filters`, `tbl_fltmc_instances`
+
+[[/Images/Filter_Drivers.png]]
+
+### Running Device Drivers
+Lists device-driver files running on the operating system, including description,
+vendor, product version, file size, and last-write time.
+
+- Data source: SQL Base Collector
+- Key table: `tbl_running_drivers`
+
+[[/Images/Running_Drivers.png]]
+
+---
+
+## Replication
+
+### Replication Topology
+Displays the replication hierarchy from distributor and publisher through
+publications, articles, and subscribers. It supports transactional and merge
+replication metadata when the Replication collector was included.
+
+- Data source: Replication Collector
+- Key tables: `tbl_repl_sysservers`, `tbl_repl_mspublications`,
+  `tbl_repl_msreplservers`, `tbl_repl_msarticles`, `tbl_repl_mssubscriptions`
+
+---
+
+## Setup Health
+
+### Missing MSI or MSP Packages
+Shows SQL Server installation packages that are missing from the Windows Installer
+cache or may be corrupt. Missing cached packages can prevent servicing, upgrades,
+or uninstallation.
+
+- Data source: Setup Collector
+- Key table: `tbl_setup_missing_msi_msp_packages`
 
 ---
 
