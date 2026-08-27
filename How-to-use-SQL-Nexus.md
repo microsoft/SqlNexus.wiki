@@ -15,7 +15,7 @@ In order to use SQL Nexus, you will first need to collect diagnostic data. You c
 
 - [SQL LogScout](https://github.com/microsoft/sql_logscout) *(recommended)* – a modern, lightweight data collection tool for SQL Server on Windows and Linux
 
-SQL Nexus supports importing data from **SQL Server 2012 and later**, including SQL Server on Linux.
+SQL Nexus supports importing data from **SQL Server 2014 and later**, including SQL Server on Linux.
 
 ## Importing data and Analyzing
 
