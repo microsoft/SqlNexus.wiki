@@ -42,6 +42,11 @@ Processes trace files using the ReadTrace utility from RML Utilities. This impor
 #### ERRORLOG Importer
 Imports SQL Server ERRORLOG files (`*_ERRORLOG*`, e.g. `SERVERNAME_ERRORLOG`, `SERVERNAME_ERRORLOG.1`) into the `tbl_ERRORLOG` table. Multi-line messages are folded into a single row, and the error number/state are extracted where present.
 
+SQL LogScout can collect only the head and tail of an ERRORLOG larger than 1 GB. When the importer
+finds the collection marker showing that the middle was not captured, it inserts a row with
+`Process` set to `INCOMPLETE` and an explanatory message. This makes the missing interval visible
+in `tbl_ERRORLOG` instead of presenting the collected portions as a complete log.
+
 | Option | Default | Description |
 |---|---|---|
 | **Enabled** | ✅ On | Enable or disable this importer |
@@ -124,9 +129,9 @@ The `user.config` file contains all user-scoped settings — not just the import
 | `QueryTimeout` | int | `6000` | SQL query timeout in seconds for report queries |
 | `ImportPath` | string | *(empty)* | Last used import folder path |
 | `LastUsedServerName` | string | *(empty)* | Last SQL Server instance connected to |
-| `EncryptConnection` | bool | `True` | Encrypt the SQL Server connection |
-| `TrustCertificate` | bool | `False` | Trust the server certificate without validation |
-| `Theme` | string | `Default` | UI theme (`Default`, or other available themes) |
+| `EncryptConnection` | bool | `True` | Encrypt the SQL Server connection, including `sqlcmd` post-processing (`-N`) |
+| `TrustCertificate` | bool | `False` | Trust the server certificate without validation, including during `sqlcmd` post-processing (`-C`) |
+| `Theme` | string | `Default` | UI and report theme (`Default`, `Aquatic`, or `Desert`) |
 | `ImporterOptions` | string | `<root></root>` | XML blob containing saved importer option choices (see below) |
 
 ### ImporterOptions format

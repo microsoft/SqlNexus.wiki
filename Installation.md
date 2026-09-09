@@ -50,3 +50,48 @@ You can use the following **[PowerShell script](https://github.com/microsoft/Sql
 3. Run **sqlnexus.exe** to start SQL Nexus
 
 > ⚠️ **Important:** Do not point SQL Nexus at a production SQL Server instance. Use a dedicated non-production instance for importing and analyzing data.
+
+## Install the SQL Nexus MCP Server and Diagnostic Agent (Optional)
+
+SQL Nexus includes an MCP server and a custom GitHub Copilot agent for AI-assisted analysis of
+an imported SQL Nexus database. The registration script configures both VS Code and GitHub
+Copilot CLI for the current Windows user and installs the agent with its SQL Nexus diagnostic
+skills. It does not install GitHub Copilot itself.
+
+1. If it is not already installed, install [Visual Studio Code](https://code.visualstudio.com/download).
+2. Install the GitHub Copilot extension for VS Code. You can also install GitHub Copilot CLI if
+   you want to run the agent from a terminal.
+3. Open PowerShell in the extracted SQL Nexus installation directory.
+4. Run:
+
+   ```powershell
+   Set-Location .\CopilotIntegration
+   .\Register-SqlNexusCopilotIntegration.ps1 `
+      -Server "localhost" `
+      -Database "SqlNexus"
+   ```
+
+   Replace `localhost` with the non-production SQL Server instance where SQL Nexus imported the
+   SQL LogScout data. Replace `SqlNexus` with the SQL Nexus destination database that contains
+   that imported collection. These values identify the analysis database, not the production or
+   source SQL Server from which SQL LogScout collected the diagnostic data. The script uses
+   Windows Integrated Authentication.
+
+5. Restart VS Code or start a new Copilot CLI session.
+6. Select **SQL Nexus Diagnostic Agent** from the agent picker and ask a diagnostic question.
+
+The script registers `sqlnexus_mcp` in both clients and installs the shared agent under
+`%USERPROFILE%\.copilot\agents`. No manual JSON configuration or agent copy is required.
+
+To compare two imported collections, include a second database:
+
+```powershell
+.\Register-SqlNexusCopilotIntegration.ps1 `
+   -Server "localhost" `
+   -Database "sqlnexus_slow" `
+   -Database2 "sqlnexus_fast"
+```
+
+Use `-Force` to replace an existing SQL Nexus registration that has different settings. Use
+`-McpOnly` to register the MCP server without installing or changing the custom agent. For setup,
+usage, manual configuration, and troubleshooting details, see [[AI Assisted Analysis]].

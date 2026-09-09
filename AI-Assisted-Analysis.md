@@ -57,93 +57,64 @@ non-production instance. It never touches a production or live SQL Server.
 Import a SQL LogScout collection into a SQL Nexus database (UI or command line — see
 [[How to use SQL Nexus]]). Note the SQL Server instance name and the database name.
 
-## Step 2 — Configure the MCP server
+## Step 2 — Register the MCP server and agent
 
-`SqlNexus.McpServer.exe` ships pre-built with SQL Nexus — no build step is required. Note the full
-path to the executable in your SQL Nexus installation folder and use it in the configuration below.
+`SqlNexus.McpServer.exe`, the SQL Nexus Diagnostic Agent, and its diagnostic skill files ship
+pre-built with SQL Nexus. The recommended registration script installs the integration for the
+current Windows user; no build, manual JSON editing, or manual agent copy is required.
 
-### Option A — VS Code
+Open PowerShell in the extracted SQL Nexus installation directory and run:
 
-Press `Ctrl+Shift+P` → **MCP: Open User Configuration**, then add:
-
-```json
-{
-  "mcpServers": {
-    "sqlnexus_MCP": {
-      "command": "C:\\path\\to\\SqlNexus\\SqlNexus.McpServer.exe",
-      "args": ["--server", "localhost", "--database", "SqlNexus", "--trusted-connection", "true"]
-    }
-  }
-}
+```powershell
+Set-Location .\CopilotIntegration
+.\Register-SqlNexusCopilotIntegration.ps1 `
+    -Server "localhost" `
+    -Database "SqlNexus"
 ```
 
-### Option B — GitHub Copilot CLI
+Replace `localhost` and `SqlNexus` with the instance and imported database from Step 1. The script:
 
-1. Start Copilot CLI interactively: `copilot`
-2. Type `/mcp` and press Enter — the bottom of the output shows the config file path, e.g.
-   `Config: C:\path\to\.copilot\mcp-config.json`
-3. Open that file and add the same entry, but **include `"type": "stdio"`** (required by the CLI,
-   not by VS Code):
+- Registers `sqlnexus_mcp` in VS Code user configuration and GitHub Copilot CLI configuration
+- Installs **SQL Nexus Diagnostic Agent** in `%USERPROFILE%\.copilot\agents`
+- Resolves the installed `AI\Skills` directory so the agent can use its scenario guidance
+- Uses Windows Integrated Authentication and does not request or store a password
+- Preserves unrelated MCP servers and agents in both clients
 
-```json
-{
-  "mcpServers": {
-    "sqlnexus_MCP": {
-      "type": "stdio",
-      "command": "C:\\path\\to\\SqlNexus\\SqlNexus.McpServer.exe",
-      "args": ["--server", "localhost", "--database", "SqlNexus", "--trusted-connection", "true"]
-    }
-  }
-}
+Run the same command again to confirm or restore the same registration. If an existing
+`sqlnexus_mcp` entry or SQL Nexus agent has different settings, review it and add `-Force` to
+replace only that SQL Nexus entry and agent. Add `-McpOnly` when you want the MCP tools without
+installing or changing the custom agent.
+
+To configure a second database for comparisons, include `-Database2`:
+
+```powershell
+.\Register-SqlNexusCopilotIntegration.ps1 `
+    -Server "localhost" `
+    -Database "sqlnexus_slow" `
+    -Database2 "sqlnexus_fast"
 ```
 
-### Command-line arguments
+## Step 3 — Restart the client and verify the server
 
-| Argument | Description | Default |
-|---|---|---|
-| `--server` | SQL Server instance hosting the SQL Nexus database | `localhost` |
-| `--database` | SQL Nexus database name | `SqlNexus` |
-| `--database2` | Second SQL Nexus database used by `compare_nexus_databases` (aliases: `--database-for-comparison`, `--database_for_comparison`) | *(none)* |
-| `--trusted-connection` | `true` = Windows Authentication, `false` = SQL Authentication | `true` |
+If VS Code was open during registration, restart it. Run **MCP: List Servers** from the Command
+Palette and confirm `sqlnexus_mcp` is available; start it if necessary. The first launch may ask
+you to trust the local executable path.
 
-**SQL Authentication** — keep the password out of `args` and put credentials in `env`:
-
-```json
-"args": ["--server", "localhost", "--database", "SqlNexus", "--trusted-connection", "false"],
-"env": {
-  "SqlNexus__UserId": "sa",
-  "SqlNexus__Password": "YourPassword"
-}
-```
-
-**Remote instance:**
-
-```json
-"args": ["--server", "SERVERNAME\\INSTANCE", "--database", "SqlNexus_Production", "--trusted-connection", "true"]
-```
-
-**Comparing two collections** (e.g. a slow run vs a fast run imported into two databases):
-
-```json
-"args": ["--server", "localhost", "--database", "sqlnexus_slow", "--database2", "sqlnexus_fast", "--trusted-connection", "true"]
-```
-
-## Step 3 — Start the MCP server
-
-In **VS Code**, open the `mcp.json` file and click the **Start** action shown above the
-`sqlnexus_MCP` entry (you can also run `MCP: List Servers` from the Command Palette and start it
-from there). The status should change to *Running*.
-
-In **Copilot CLI**, run `/mcp` and confirm `sqlnexus_MCP` is listed as connected. If you changed
-the configuration while the CLI was open, restart the CLI so it picks up the new entry.
+For GitHub Copilot CLI, start a new `copilot` session and run `/mcp` to confirm that
+`sqlnexus_mcp` is connected.
 
 ## Step 4 — Open GitHub Copilot Chat
 
-Press `Ctrl+Shift+I` in VS Code to open Copilot Chat (or just type your question in Copilot CLI).
+Open the Chat view in VS Code, or start GitHub Copilot CLI with `copilot`.
 
 ## Step 5 — Switch to the SQL Nexus Diagnostic Agent
 
-In the Copilot Chat agent/mode picker, select **SQL Nexus Diagnostic Agent (sql-diagnostic-agent)** defined in `.github/agents/sql-nexus-diagnostic.agent.md`.
+In the agent picker, select **SQL Nexus Diagnostic Agent**. In Copilot CLI, enter `/agent` and
+select the same agent. You can also invoke it directly:
+
+```powershell
+copilot --agent sql-nexus-diagnostic --prompt "Analyze this SQL Nexus database for its primary performance bottleneck."
+```
 
 The agent:
 
@@ -202,6 +173,69 @@ Run: SELECT TOP 100 * FROM tbl_OS_WAIT_STATS ORDER BY runtime
 You can also cross-check the same data using the built-in reports (see [[Reports]]) and the
 queries on the [[Reports via SQL Queries]] page.
 
+## Manual configuration (advanced)
+
+Use manual configuration only when the registration script cannot be used, when you need SQL
+Authentication, or when client configuration is managed centrally. Replace the executable path,
+server, and database values below with your installed values.
+
+### VS Code
+
+Run **MCP: Open User Configuration** and add this entry under `servers`:
+
+```json
+{
+  "servers": {
+    "sqlnexus_mcp": {
+      "type": "stdio",
+      "command": "C:\\path\\to\\SqlNexus\\SqlNexus.McpServer\\SqlNexus.McpServer.exe",
+      "args": ["--server", "localhost", "--database", "SqlNexus", "--trusted-connection", "true"]
+    }
+  }
+}
+```
+
+### GitHub Copilot CLI
+
+Start `copilot`, run `/mcp` to find the displayed configuration path, and add:
+
+```json
+{
+  "mcpServers": {
+    "sqlnexus_mcp": {
+      "type": "stdio",
+      "command": "C:\\path\\to\\SqlNexus\\SqlNexus.McpServer\\SqlNexus.McpServer.exe",
+      "args": ["--server", "localhost", "--database", "SqlNexus", "--trusted-connection", "true"],
+      "env": {},
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+Manual server arguments are `--server`, `--database`, optional `--database2` (also
+`--database-for-comparison` or `--database_for_comparison`), and `--trusted-connection`.
+
+For SQL Authentication, set `--trusted-connection` to `false` and add `SqlNexus__UserId` and
+`SqlNexus__Password` to the entry's `env` object. Keep credentials out of `args` and use a
+least-privilege login with read access to the SQL Nexus database rather than `sa`.
+
+Manual setup must also install the agent file and make its `AI/Skills/` references resolve to the
+installed skills directory. The registration script is preferred because it performs both steps
+consistently.
+
+## Remove the integration
+
+From the `CopilotIntegration` directory, run:
+
+```powershell
+.\Unregister-SqlNexusCopilotIntegration.ps1
+```
+
+This removes only the `sqlnexus_mcp` entries and the installed SQL Nexus Diagnostic Agent;
+unrelated client configuration is preserved. Add `-McpOnly` to remove the MCP entries while
+preserving the agent.
+
 ---
 
 # Comparing two collections (slow run vs fast run)
@@ -221,49 +255,26 @@ sqlnexus.exe /S"." /E /D"sqlnexus_slow" /I"C:\collections\slow_run" /N /X /Q
 
 ## 2. Configure the MCP server with both databases
 
-Supply the second database with `--database2` (aliases: `--database-for-comparison`,
-`--database_for_comparison`). Both databases must live on the same SQL Server instance.
+From the extracted SQL Nexus installation, register the problem run as the primary database and
+the healthy baseline as the comparison database:
 
-### VS Code (`mcp.json`)
-
-```json
-{
-  "mcpServers": {
-    "sqlnexus_MCP": {
-      "command": "C:\\path\\to\\SqlNexus\\SqlNexus.McpServer.exe",
-      "args": [
-        "--server", "localhost",
-        "--database", "sqlnexus_slow",
-        "--database2", "sqlnexus_fast",
-        "--trusted-connection", "true"
-      ]
-    }
-  }
-}
+```powershell
+Set-Location .\CopilotIntegration
+.\Register-SqlNexusCopilotIntegration.ps1 `
+    -Server "localhost" `
+    -Database "sqlnexus_slow" `
+    -Database2 "sqlnexus_fast" `
+    -Force
 ```
 
-### GitHub Copilot CLI (`mcp-config.json`)
+Both databases must be on the same SQL Server instance. `-Database` is the **primary** database
+(typically the slow/problem run), and `-Database2` is the **comparison** database (typically the
+healthy baseline). All other tools continue to run against the primary database only. `-Force`
+replaces the previous `sqlnexus_mcp` registration; omit it if this is the first registration.
 
-```json
-{
-  "mcpServers": {
-    "sqlnexus_MCP": {
-      "type": "stdio",
-      "command": "C:\\path\\to\\SqlNexus\\SqlNexus.McpServer.exe",
-      "args": [
-        "--server", "localhost",
-        "--database", "sqlnexus_slow",
-        "--database2", "sqlnexus_fast",
-        "--trusted-connection", "true"
-      ]
-    }
-  }
-}
-```
-
-> `--database` is the **primary** database (typically the slow/problem run) and `--database2` is
-> the **comparison** database (typically the healthy baseline). All other tools continue to run
-> against the primary database only.
+For centrally managed manual configuration, add `--database2`, `--database-for-comparison`, or
+`--database_for_comparison` and the baseline database name to the MCP `args` shown in
+[[Manual configuration (advanced)|AI-Assisted-Analysis#manual-configuration-advanced]].
 
 ## 3. Start the server and switch to the SQL Nexus Diagnostic Agent
 
@@ -322,7 +333,8 @@ You can achieve a similar comparison manually with the cross-database query on t
 
 # Available MCP tools
 
-The MCP server exposes 38 read-only diagnostic tools. Highlights:
+The MCP server exposes 39 read-only diagnostic tools. The installed agent enables the full tool
+catalog automatically through the `sqlnexus_mcp/*` wildcard. Highlights:
 
 | Area | Tools |
 |---|---|
@@ -333,16 +345,17 @@ The MCP server exposes 38 read-only diagnostic tools. Highlights:
 | **Blocking / locking** | `analyze_blocking`, `get_blocked_sessions`, `get_blocking_chain_tree`, `get_lock_summary_by_object` |
 | **Queries** | `get_top_queries_by_duration`, `get_query_execution_details`, `get_statements_in_batch`, `get_queries_by_application`, `get_performance_by_application` |
 | **Memory / plans / indexes** | `get_memory_clerk_distribution`, `get_plan_cache_analysis`, `get_missing_indexes`, `get_table_statistics_health` |
-| **Other** | `analyze_spinlocks`, `analyze_tracing_overhead`, `analyze_hadr_health`, `analyze_setup_health`, `compare_nexus_databases`, `query_nexus_database` |
+| **Other** | `analyze_spinlocks`, `analyze_tracing_overhead`, `analyze_hadr_health`, `analyze_setup_health`, `get_error_log_summary`, `compare_nexus_databases`, `query_nexus_database` |
 
 # Troubleshooting
 
 | Symptom | What to check |
 |---|---|
-| `sqlnexus_MCP` shows ✗ in Copilot CLI `/mcp` | Confirm `"type": "stdio"` is present in the CLI config; verify the `command` path points at `SqlNexus.McpServer.exe`; restart Copilot CLI |
+| `sqlnexus_mcp` shows ✗ in Copilot CLI `/mcp` | Confirm `"type": "stdio"` is present in the CLI config; verify the `command` path points at `SqlNexus.McpServer.exe`; restart Copilot CLI |
 | **MCP: Open User Configuration** not found | Update VS Code and make sure the GitHub Copilot extension is installed and active |
-| Copilot never calls the tools | Confirm the server is started (`MCP: List Servers`), that `mcp.json` points at the correct `SqlNexus.McpServer.exe` path, and that you selected the SQL Nexus Diagnostic Agent |
+| Registration reports an existing configuration is different | Review the existing `sqlnexus_mcp` entry, then rerun the registration script with `-Force` if it should be replaced |
+| Copilot never calls the tools | Confirm the server is started (`MCP: List Servers` or `/mcp`) and that you selected the SQL Nexus Diagnostic Agent; its wildcard enables every SQL Nexus tool automatically |
 | Cannot connect to the database | Verify the instance is reachable, the database name matches, and the auth mode (`--trusted-connection`) is correct — test in SSMS first |
 | Empty results / missing tables | Import the data first. `ReadTrace.*` tables only exist once trace/XEL data has been imported; Perfmon tools require `.blg` data |
-| Configuration change not picked up | Stop and start the server again from `MCP: List Servers` (or restart Copilot CLI) |
+| Registration or configuration change not picked up | Restart VS Code or start a new Copilot CLI session; then stop and start the server from `MCP: List Servers` or verify it with `/mcp` |
 | Need more detail | Check `%TEMP%\sqlnexus_mcpserver.log` |

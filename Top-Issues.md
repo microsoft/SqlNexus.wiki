@@ -60,3 +60,20 @@ These three XEL file types are **disabled by default** to avoid inflating databa
 
 - In the Import window click **Options → Importers** and enable the desired XEL import options before running the import
 - See [Detailed XEvents Tracing](https://github.com/Microsoft/SqlNexus/wiki/Detailed-XEvents-Tracing) for more details
+
+### 10. Post-processing fails with a certificate trust or encryption error
+
+SQL Nexus passes its connection encryption choices to the `sqlcmd` commands that run
+post-processing scripts. This is especially relevant when connecting to SQL Server 2025, where
+encrypted connections are expected by current client tools.
+
+- Confirm that the SQL Server certificate is valid, trusted by the computer running SQL Nexus, and
+	contains the SQL Server name used for the connection. Installing or trusting the correct
+	certificate is the preferred solution.
+- Verify that **Encrypt connection** is appropriate for the server. This setting causes
+	post-processing to use the `sqlcmd -N` option.
+- For a known server that intentionally uses a self-signed or otherwise untrusted certificate,
+	enable **Trust server certificate**. This causes post-processing to use `sqlcmd -C` and bypasses
+	certificate validation, so consider the security implications before enabling it.
+- Review the SQL Nexus application log for the failing `sqlcmd` step, then rerun the import or
+	post-processing operation after changing the setting.
