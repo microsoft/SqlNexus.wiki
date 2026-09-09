@@ -15,7 +15,7 @@ In order to use SQL Nexus, you will first need to collect diagnostic data. You c
 
 - [SQL LogScout](https://github.com/microsoft/sql_logscout) *(recommended)* – a modern, lightweight data collection tool for SQL Server on Windows and Linux
 
-SQL Nexus supports importing data from **SQL Server 2012 and later**, including SQL Server on Linux.
+SQL Nexus supports importing data from **SQL Server 2014 and later**, including SQL Server on Linux.
 
 ## Importing data and Analyzing
 
@@ -37,6 +37,10 @@ SQL Nexus supports importing data from **SQL Server 2012 and later**, including 
   - **Linux performance data** (`*.perf`) including I/O, CPU, memory, networking, and process metrics
 1. Press the **Import** button.
 1. Once the import is finished, click on the reports in the left pane. Start with the **Bottleneck Analysis** report to determine where most query execution time was spent.
+1. Then you can navigate the various reports in SQL Nexus to discover potential issues or examine the state of the SQL Server under investigation. **For information on the various available reports, see [[Reports]].**
+1. You can also manually connect to the SQL Nexus database via tools like SSMS and write custom queries to discover answers to any questions. **For more information, see [[Reports via SQL Queries]]**
+1. Finally, for more automated and in-depth custom analysis, use the AI MCP Server and Agent. **See [[AI Assisted Analysis]]**
+
 
 ## Importer Options
 
