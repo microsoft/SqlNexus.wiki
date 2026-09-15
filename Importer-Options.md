@@ -61,6 +61,33 @@ Imports Windows Performance Monitor binary log files (`*.BLG`).
 | **Drop existing tables (Perfmon)** | ✅ On | Drop and recreate Perfmon tables before importing |
 | **Minimize Cmd window (Relog.exe) during import** | ❌ Off | Minimize the `relog.exe` command window that appears during BLG processing |
 
+##### Relog DSN, ODBC driver selection, and encryption
+
+`relog.exe` requires an ODBC data source to write Perfmon data to SQL Server. SQL Nexus creates a
+user DSN named `SQLNexusDSN` once at the start of each Perfmon import and uses it for every `.BLG`
+file in that import. You do not need to create the DSN manually. Previous versions created a DSN named 'Nexus'
+
+SQL Nexus discovers the SQL Server ODBC drivers installed on the local machine and selects them in
+this order:
+
+1. Drivers named `ODBC Driver NN for SQL Server`, ordered by numeric version from newest to oldest.
+   This also allows future driver versions to be selected without a SQL Nexus code change.
+2. The legacy `SQL Server` driver, only as a last-resort fallback.
+
+If installed-driver enumeration fails, SQL Nexus probes `ODBC Driver 18 for SQL Server`, then
+`ODBC Driver 17 for SQL Server`, and finally the legacy `SQL Server` driver. The application log
+records the driver used or the fallback-probing attempt.
+
+The DSN receives the same **Encrypt connection** and **Trust server certificate** choices used by
+the SQL Nexus application connection. Modern Microsoft ODBC drivers honor these settings, allowing
+`relog.exe` to use an encrypted SQL Server connection. The legacy `SQL Server` driver may not
+enforce the requested encryption; SQL Nexus logs a warning when encryption is requested but that
+driver must be used.
+
+If SQL Nexus cannot create `SQLNexusDSN` with any available SQL Server ODBC driver, the Perfmon
+import stops and reports the failure instead of running `relog.exe` and silently importing zero
+rows. SQL Nexus does not place credentials in the logged `relog.exe` command line.
+
 #### Import Linux Performance Files (.perf)
 Imports Linux performance data files (`*.perf`) collected from SQL Server on Linux.
 

@@ -95,3 +95,27 @@ the selected SQL LogScout instance folder. If expected shared data is absent:
 	has matching files, shared matches are not also imported; this is recorded in the status and log
 
 See [[How to use SQL Nexus#sql-logscout-all-instances-collections]] for the complete behavior.
+
+### 12. Perfmon BLG import fails to create SQLNexusDSN or does not use encryption
+
+SQL Nexus uses `relog.exe` to import `.BLG` files. Because `relog.exe` requires an ODBC data source,
+SQL Nexus creates a user DSN named `SQLNexusDSN` once per Perfmon import. It dynamically discovers
+the SQL Server ODBC drivers installed on the local machine and prefers the newest
+`ODBC Driver NN for SQL Server` version.
+
+If the Perfmon import reports that it could not create `SQLNexusDSN`:
+
+- Review the application log for the driver-selection and DSN-creation messages.
+- Install or repair a current Microsoft ODBC Driver for SQL Server, then rerun the import.
+- Confirm that the Windows user running SQL Nexus can create a user DSN.
+- Do not create a DSN named `Nexus`; current versions use `SQLNexusDSN` and keep the registration
+  and the `relog.exe` command synchronized automatically.
+
+The Perfmon DSN inherits the SQL Nexus **Encrypt connection** and **Trust server certificate**
+settings. If only the legacy `SQL Server` ODBC driver is available, SQL Nexus can use it as a
+last-resort fallback, but that driver may not enforce requested encryption. The application log
+warns when this occurs. Install a modern Microsoft ODBC Driver for SQL Server when encrypted
+Perfmon imports are required.
+
+See [[Importer Options#relog-dsn-odbc-driver-selection-and-encryption]] for the complete selection
+and fallback behavior.
