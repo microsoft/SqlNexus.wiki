@@ -63,7 +63,7 @@ Imports Windows Performance Monitor binary log files (`*.BLG`).
 
 ##### Relog DSN, ODBC driver selection, and encryption
 
-`relog.exe` requires an ODBC data source to write Perfmon data to SQL Server. SQL Nexus creates a
+The `relog.exe` Windows utility, which is used to import BLG files, requires an ODBC data source to write Perfmon data to SQL Server. SQL Nexus creates a
 user DSN named `SQLNexusDSN` once at the start of each Perfmon import and uses it for every `.BLG`
 file in that import. You do not need to create the DSN manually. Previous versions created a DSN named 'Nexus'
 
