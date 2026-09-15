@@ -33,7 +33,7 @@ If you attempt to import into a database that was previously used with SQL Nexus
 This typically happens when:
 
 - **Wrong data path**: Ensure you provide the **folder path** where collected data resides, not an individual file name
-- **Multiple SQL instances in data**: If data was collected from a machine with multiple SQL Server instances, SQL Nexus will prompt you to select which instance to import — make sure you select the correct one
+- **Multiple SQL instances in data**: For a SQL LogScout **All Instances** collection, select the desired instance subfolder. SQL Nexus automatically scans its direct sibling named `SharedOutputFiles`; the Import page shows an **Also scanning:** banner when that folder is detected
 - **ReadTrace importer was disabled**: Check Import → Options → Importers and verify the ReadTrace importer is enabled if you expect trace-based reports (Bottleneck Analysis, Top Queries, etc.)
 - **No matching files found**: Verify the collection folder contains files matching the expected patterns (`.out`, `.trc`, `.xel`, `.blg`)
 
@@ -59,6 +59,7 @@ Linux perf data (IO stats, CPU, memory, networking) collected via SQL LogScout r
 These three XEL file types are **disabled by default** to avoid inflating database size.
 
 - In the Import window click **Options → Importers** and enable the desired XEL import options before running the import
+- The Custom XEL importer reads only the selected instance folder. If the files exist only in a sibling `SharedOutputFiles` folder, move the needed files into the selected folder and re-import. SQL Nexus reports this condition in the status and application log
 - See [Detailed XEvents Tracing](https://github.com/Microsoft/SqlNexus/wiki/Detailed-XEvents-Tracing) for more details
 
 ### 10. Post-processing fails with a certificate trust or encryption error
@@ -77,3 +78,20 @@ encrypted connections are expected by current client tools.
 	certificate validation, so consider the security implications before enabling it.
 - Review the SQL Nexus application log for the failing `sqlcmd` step, then rerun the import or
 	post-processing operation after changing the setting.
+
+### 11. SharedOutputFiles data is missing or skipped
+
+SQL Nexus automatically scans `SharedOutputFiles` only when it is an existing direct sibling of
+the selected SQL LogScout instance folder. If expected shared data is absent:
+
+- Confirm the folder is named exactly `SharedOutputFiles` and is next to the selected instance
+	folder. Look for the **Also scanning:** banner on the Import page
+- Check the application log for the resolved primary and shared paths and for folder-enumeration
+	errors, such as access denied or a path that is too long
+- If the same file name appears in both folders, SQL Nexus imports the selected-folder copy. When
+	the sizes differ, it reports that the shared copy was skipped; import `SharedOutputFiles`
+	separately if it contains different capture data
+- Perfmon and ReadTrace use the shared folder only as a fallback. If the selected folder already
+	has matching files, shared matches are not also imported; this is recorded in the status and log
+
+See [[How to use SQL Nexus#sql-logscout-all-instances-collections]] for the complete behavior.

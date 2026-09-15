@@ -14,6 +14,12 @@ more — all of which SQL Nexus can import and analyze.
 2. Run it against your SQL Server instance to collect diagnostic data
 3. Point SQL Nexus at the output folder to import and analyze
 
+For an **All Instances** collection, select the subfolder for the SQL Server instance you want to
+analyze, not the common parent folder. SQL Nexus also scans a direct sibling named
+`SharedOutputFiles` automatically, bringing in the non-instance-specific host/OS diagnostics that
+SQL LogScout stores there. See [[How to use SQL Nexus#sql-logscout-all-instances-collections]] for
+the expected layout, duplicate handling, and importer-specific behavior.
+
 SQL LogScout supports **SQL Server 2012 and later**, including SQL Server on Linux.
 
 ## Legacy: PSSDIAG / DiagManager (SQLDiag-based)

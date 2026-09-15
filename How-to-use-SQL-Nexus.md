@@ -35,6 +35,42 @@ SQL Nexus supports importing data from **SQL Server 2014 and later**, including 
    - **Performance Monitor logs** (`.blg`) via Perfmon Importer
   - **SQL Server ERRORLOG files** (`*_ERRORLOG*`, e.g. `SERVERNAME_ERRORLOG`, `SERVERNAME_ERRORLOG.1`) via ERRORLOG Importer
   - **Linux performance data** (`*.perf`) including I/O, CPU, memory, networking, and process metrics
+
+### SQL LogScout All Instances collections
+
+An **All Instances** SQL LogScout collection separates instance-specific files from shared
+host/OS diagnostics. Its output is typically arranged like this:
+
+```text
+output_AllInstances\
+|-- SERVER_SQL2019\
+|-- SERVER_SQL2022\
+`-- SharedOutputFiles\
+```
+
+Select the folder for the SQL Server instance you want to analyze, such as
+`output_AllInstances\SERVER_SQL2019`. If that folder has a direct sibling named exactly
+`SharedOutputFiles`, SQL Nexus automatically scans both folders. This works for imports started
+from the UI and for command-line imports that use `/I`. If the sibling folder does not exist,
+SQL Nexus imports only the selected folder as before.
+
+The Import page displays **Also scanning:** followed by the shared folder path. Files discovered
+there are labeled **(from SharedOutputFiles)** in the import list. Shared host/OS diagnostics can
+include running drivers, disk information, event logs, and some Perfmon or Linux performance data.
+
+To prevent duplicate data and unsafe table re-creation, importers handle the second folder as
+follows:
+
+| Importer/file type | Shared folder behavior |
+| --- | --- |
+| Rowset (`.OUT`/`.TXT`), ERRORLOG, and raw files | Files from both folders are eligible. If the same file name exists in both, the selected instance-folder copy wins. A different-size collision is reported so you can import `SharedOutputFiles` separately if it represents different data. |
+| Linux performance (`.perf`) | Matching files can be imported from `SharedOutputFiles`; SQL Nexus passes the shared folder as the Linux importer's working directory for those rows. |
+| Perfmon (`.blg`) and ReadTrace | `SharedOutputFiles` is a fallback. It is used only when the selected folder has no files matching that importer mask. If both folders contain matches, SQL Nexus imports the selected-folder files and records that the shared matches were skipped. |
+| SQLDiag, Always On Health, and System Health XEL | The Custom XEL importer reads only the selected folder. If matching XEL files exist only in `SharedOutputFiles`, SQL Nexus reports them; move the needed files into the selected instance folder and re-import. |
+
+> Select the instance folder, not the common parent or `SharedOutputFiles`, to get the combined
+> instance and shared-host view automatically.
+
 1. Press the **Import** button.
 1. Once the import is finished, click on the reports in the left pane. Start with the **Bottleneck Analysis** report to determine where most query execution time was spent.
 1. Then you can navigate the various reports in SQL Nexus to discover potential issues or examine the state of the SQL Server under investigation. **For information on the various available reports, see [[Reports]].**
