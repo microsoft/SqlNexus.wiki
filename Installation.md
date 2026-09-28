@@ -1,6 +1,6 @@
 ## Requirements
 
-### For **SQL Nexus version 7.26.08.31** and later, the following must be installed:
+### For **SQL Nexus version 8.26.09.24** and later, the following must be installed:
 * [.NET Framework 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
 * An instance of SQL Server 2016 or later to import data into. It does not need to be on the same machine where you run SQL Nexus
 * [RML Utilities](https://github.com/Microsoft/SqlNexus/wiki/RML-Utility) — **optional**, see below

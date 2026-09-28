@@ -1157,6 +1157,99 @@ BEGIN
 END
 ```
 
+### SQL connectivity and security configuration
+
+SQL LogScout connectivity collections import the host's TLS protocols and cipher suites, installed
+SQL client drivers, client network settings, SPNs, SQL Server service accounts, aliases, and
+certificates. These tables help diagnose encryption, Kerberos, certificate, and client-driver
+configuration problems.
+
+Review enabled TLS protocols and the configured cipher-suite order:
+
+```sql
+IF OBJECT_ID('tbl_tls_ssl_protocols') IS NOT NULL
+BEGIN
+    SELECT Protocol, Role, RegEnabled, RegDisabledByDefault,
+           EffectiveState, Source, RegistryPath
+    FROM tbl_tls_ssl_protocols
+    ORDER BY Protocol, Role
+END
+
+IF OBJECT_ID('tbl_tls_ssl_cipher_suites') IS NOT NULL
+BEGIN
+    SELECT Ordinal, CipherSuite, KeyExchange, Cipher, Hash, Source, RegistryPath
+    FROM tbl_tls_ssl_cipher_suites
+    ORDER BY TRY_CONVERT(INT, Ordinal), CipherSuite
+END
+```
+
+Check installed SQL client drivers and their SNI network settings:
+
+```sql
+IF OBJECT_ID('tbl_sql_client_drivers') IS NOT NULL
+BEGIN
+    SELECT Name, Type, Version, TLS12, TLS13, MSF, Bitness, Path
+    FROM tbl_sql_client_drivers
+    ORDER BY Name, Bitness
+END
+
+IF OBJECT_ID('tbl_sql_client_driver_sni_settings') IS NOT NULL
+BEGIN
+    SELECT ClientName, Architecture, ProtocolOrder, ForceEncryption,
+           TrustServerCert, TcpDefaultPort, KeepAliveInterval_ms,
+           KeepAliveRetryInterval_ms
+    FROM tbl_sql_client_driver_sni_settings
+    ORDER BY ClientName, Architecture
+END
+```
+
+Find duplicate, missing, or incorrectly owned SQL Server SPNs:
+
+```sql
+IF OBJECT_ID('tbl_sql_spn_registered') IS NOT NULL
+BEGIN
+    SELECT Account, SPN, Type, Duplicate
+    FROM tbl_sql_spn_registered
+    ORDER BY Duplicate DESC, Account, SPN
+END
+
+IF OBJECT_ID('tbl_sql_spn_suggested') IS NOT NULL
+BEGIN
+    SELECT Instance, SuggestedSPN, ExpectedAccount, Status
+    FROM tbl_sql_spn_suggested
+    ORDER BY Instance, Status, SuggestedSPN
+END
+
+IF OBJECT_ID('tbl_sql_spn_service_accounts') IS NOT NULL
+BEGIN
+    SELECT ServiceName, ServiceAccountName, SpnAccount, State
+    FROM tbl_sql_spn_service_accounts
+    ORDER BY ServiceName
+END
+```
+
+Inspect SQL Server certificates and private-key access. Pay particular attention to expired
+certificates, missing private keys, and certificates that the SQL Server service account cannot
+access.
+
+```sql
+IF OBJECT_ID('tbl_sql_server_certificates') IS NOT NULL
+BEGIN
+    SELECT CertID, Thumbprint, Subject, SubjectAltNames, ServerCert,
+           NotBefore, NotAfter, Validity, HasPrivKey, AllowAce, SqlUsed,
+           KeyContainerFile
+    FROM tbl_sql_server_certificates
+    ORDER BY NotAfter, Subject
+END
+
+IF OBJECT_ID('tbl_sql_server_certificate_key_acl') IS NOT NULL
+BEGIN
+    SELECT CertID, Thumbprint, [Identity], Access, Rights
+    FROM tbl_sql_server_certificate_key_acl
+    ORDER BY CertID, [Identity]
+END
+```
+
 ### File I/O stats
 
 The `tbl_FileStats` rowset identifier was corrected in this release, so file-level I/O data now
