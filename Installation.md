@@ -59,7 +59,7 @@ Copilot CLI for the current Windows user and installs the agent with its SQL Nex
 skills. It does not install GitHub Copilot itself.
 
 1. If it is not already installed, install [Visual Studio Code](https://code.visualstudio.com/download).
-2. Install the GitHub Copilot extension for VS Code. You can also install GitHub Copilot CLI if
+2. Install the [GitHub Copilot extension for VS Code](https://learn.microsoft.com/azure/developer/github-copilot-azure/get-started?pivots=visual-studio-code#install-github-copilot-for-azure). You can also install GitHub Copilot CLI if
    you want to run the agent from a terminal.
 3. Open PowerShell in the extracted SQL Nexus installation directory.
 4. Run:
