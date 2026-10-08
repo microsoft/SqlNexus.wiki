@@ -349,6 +349,39 @@ catalog automatically through the `sqlnexus_mcp/*` wildcard. Highlights:
 
 # Troubleshooting
 
+## Diagnosing MCP server startup failures
+
+If the MCP server reports errors or fails to start, first check
+`%TEMP%\sqlnexus_mcpserver.log` for startup, configuration, authentication, and database
+connection details. In VS Code, also open **View > Output**, select the MCP-related output
+channel, and review the `sqlnexus_mcp` server status from **MCP: List Servers**.
+
+To determine whether the problem is in the MCP server or its VS Code configuration, run the
+executable directly with the same arguments configured in VS Code.
+
+In PowerShell:
+
+```powershell
+& "D:\SQLNexus\SqlNexus.McpServer\SqlNexus.McpServer.exe" `
+    --server "." `
+    --database "sqlnexus" `
+    --trusted-connection "true"
+```
+
+In Command Prompt:
+
+```cmd
+"D:\SQLNexus\SqlNexus.McpServer\SqlNexus.McpServer.exe" --server "." --database "sqlnexus" --trusted-connection "true"
+```
+
+Replace the executable path, SQL Server instance, and database name as needed. Because the
+server communicates over standard input/output, a successful launch may remain running without
+displaying a prompt; press `Ctrl+C` to stop it. If it exits or displays an error, use that message
+together with `%TEMP%\sqlnexus_mcpserver.log` to investigate the executable path, .NET Framework
+availability, SQL Server connectivity, database name, authentication, and database read
+permissions. If it runs successfully outside VS Code, recheck the VS Code MCP `command` and
+`args`, then restart VS Code and the server.
+
 | Symptom | What to check |
 |---|---|
 | `sqlnexus_mcp` shows ✗ in Copilot CLI `/mcp` | Confirm `"type": "stdio"` is present in the CLI config; verify the `command` path points at `SqlNexus.McpServer.exe`; restart Copilot CLI |
