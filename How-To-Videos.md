@@ -6,3 +6,4 @@
    > + [Session 4: How to use SQL LogScout with AGDiag to troubleshoot AlwaysOn Lease timeout Issues](https://youtu.be/0EQ5RSTrpnI?si=QsdcFYJs3SZA54ym)
    > + [Session 5: SQL LogScout and repeat collections (continuous)](https://youtu.be/SbrrrfWN180?si=HXCFHeZx8r0sFAxF)
    > + [Session 6: Use SQL LogScout to troubleshoot SQL Server Azure Arc Resource Issues](https://youtu.be/yhYJ2d1JCis?si=JQWwxC0YiGE-eBvv)
+   > + [Session 7: How to use SQLNexus AI Agent and MCP Server](https://www.youtube.com/watch?v=ngCJcUSk-lA&t=56s)
